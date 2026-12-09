@@ -1,3 +1,4 @@
+using BookStore.Application.Common.Abstractions;
 using BookStore.Application.Features.Books.GetGenreCounts;
 using BookStore.Domain.Books;
 using BookStore.Infrastructure.Persistence.Queries;
@@ -33,5 +34,25 @@ public sealed class GetGenreCountsHandlerTests : IDisposable
         ]);
     }
 
+    // Enum.Parse alone would accept all of these: a number, padding, a flags list, another case.
+    [Theory]
+    [InlineData("999")]
+    [InlineData(" SciFi ")]
+    [InlineData("SciFi, Fiction")]
+    [InlineData("scifi")]
+    public async Task GetGenreCounts_WhenTheTableHoldsAnUnknownGenre_Throws(string storedGenre)
+    {
+        var handler = new GetGenreCountsHandler(new FixedStatistics(new GenreCountRow(storedGenre, 1)));
+
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => handler.Handle(new GetGenreCountsQuery(), CancellationToken.None));
+    }
+
     public void Dispose() => _database.Dispose();
+
+    private sealed class FixedStatistics(params GenreCountRow[] rows) : IBookStatistics
+    {
+        public Task<IReadOnlyList<GenreCountRow>> GetGenreCountsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<GenreCountRow>>(rows);
+    }
 }
