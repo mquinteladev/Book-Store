@@ -2,13 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using BookStore.Application.Features.Catalog.SearchCatalog;
 using BookStore.Domain.Books;
 
 namespace BookStore.Api.Tests.Contracts;
 
-public sealed partial class ContractFixtureTests
+public sealed class ContractFixtureTests
 {
     private const string WebAddBookRequest = "add-book-request.json";
 
@@ -126,7 +125,8 @@ public sealed partial class ContractFixtureTests
                     var marker = name switch
                     {
                         "id" => Marker(value, "<guid>", text => Guid.TryParse(text, out _)),
-                        "traceId" => Marker(value, "<any>", W3CTraceId().IsMatch),
+                        // ASP.NET falls back to the connection's request id when no trace is running.
+                        "traceId" => Marker(value, "<any>", text => text.Length > 0),
                         "correlationId" => Marker(value, "<any>", text => text.Length > 0),
                         _ => null,
                     };
@@ -160,7 +160,4 @@ public sealed partial class ContractFixtureTests
         hasExpectedFormat(text).ShouldBeTrue($"Unexpected format: '{text}'");
         return JsonValue.Create(marker);
     }
-
-    [GeneratedRegex("^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")]
-    private static partial Regex W3CTraceId();
 }
