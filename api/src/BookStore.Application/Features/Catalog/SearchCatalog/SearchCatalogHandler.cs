@@ -17,12 +17,17 @@ public sealed class SearchCatalogHandler(IBookCatalog catalog, IBookStoreDbConte
         var storedMatches = await dbContext.Books
             .AsNoTracking()
             .Where(DuplicateBookRule.SameBookAsAny(keys, isbns))
+            .Select(book => new { book.OpenLibraryKey, book.Isbn })
             .ToListAsync(cancellationToken);
+
+        // Same rule as DuplicateBookRule.SameBookAs: same work key, or same ISBN when both have one.
+        var storedKeys = storedMatches.Select(book => book.OpenLibraryKey).ToHashSet();
+        var storedIsbns = storedMatches.Where(book => book.Isbn is not null).Select(book => book.Isbn!).ToHashSet();
 
         var items = found.Items
             .Select(item => item with
             {
-                AlreadyInStore = storedMatches.AsQueryable().Any(DuplicateBookRule.SameBookAs(item.OpenLibraryKey, item.Isbn)),
+                AlreadyInStore = storedKeys.Contains(item.OpenLibraryKey) || (item.Isbn is not null && storedIsbns.Contains(item.Isbn)),
             })
             .ToList();
 
