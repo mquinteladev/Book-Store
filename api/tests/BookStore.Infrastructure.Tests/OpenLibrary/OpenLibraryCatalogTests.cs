@@ -191,6 +191,17 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
     }
 
+    [Theory]
+    [InlineData("""{ "num_found": 1, "docs": [null] }""")]
+    [InlineData("""{ "num_found": 1, "docs": [{ "key": "/works/OL1W", "title": "Dune", "isbn": [null] }] }""")]
+    [InlineData("""{ "num_found": 1, "docs": [{ "key": "/works/OL1W", "title": "Dune", "author_name": [null] }] }""")]
+    public async Task Search_WhenTheResponseHoldsNullEntries_ThrowsCatalogUnavailable(string body)
+    {
+        _openLibrary.RespondWith(HttpStatusCode.OK, body);
+
+        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+    }
+
     [Fact]
     public async Task Search_WhenEveryAttemptTimesOut_ThrowsCatalogUnavailable()
     {
