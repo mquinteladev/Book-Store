@@ -34,6 +34,43 @@ public sealed class GetBooksHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task GetBooks_FilteredByGenre_CountsOnlyMatchingBooks()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithGenre(Genre.SciFi).Build(),
+            new BookBuilder().WithGenre(Genre.SciFi).Build(),
+            new BookBuilder().WithGenre(Genre.Fantasy).Build());
+
+        var result = await SendAsync(new GetBooksQuery(Genre: "scifi", PageSize: 1));
+
+        result.TotalCount.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task GetBooks_PagePastTheEnd_ReturnsNoBooksButTheTotal()
+    {
+        await _database.AddAsync(new BookBuilder().Build(), new BookBuilder().Build());
+
+        var result = await SendAsync(new GetBooksQuery(Page: 3, PageSize: 2));
+
+        result.Items.ShouldBeEmpty();
+        result.TotalCount.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task GetBooks_WithoutSortBy_SortsByTitle()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithTitle("Charlie").Build(),
+            new BookBuilder().WithTitle("Alpha").Build(),
+            new BookBuilder().WithTitle("Bravo").Build());
+
+        var result = await SendAsync(new GetBooksQuery());
+
+        result.Items.Select(b => b.Title).ShouldBe(["Alpha", "Bravo", "Charlie"]);
+    }
+
+    [Fact]
     public async Task GetBooks_ReturnsRequestedPage_AndTotalCount()
     {
         await _database.AddAsync(
