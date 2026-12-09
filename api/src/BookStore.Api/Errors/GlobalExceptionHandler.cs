@@ -11,6 +11,9 @@ internal sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
+    // The framework's own message names internal types and repeats what the client sent, so it stays in the log.
+    private const string BadRequestDetail = "The request body or one of its parameters is not valid.";
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
@@ -19,7 +22,7 @@ internal sealed class GlobalExceptionHandler(
         var problem = exception switch
         {
             ValidationException validation => ValidationProblem(validation),
-            BadHttpRequestException badRequest => Problem(badRequest.StatusCode, BadRequestDetail(badRequest)),
+            BadHttpRequestException badRequest => Problem(badRequest.StatusCode, BadRequestDetail),
             DomainException => Problem(StatusCodes.Status400BadRequest, exception.Message),
             NotFoundException => Problem(StatusCodes.Status404NotFound, exception.Message),
             DuplicateBookException => Problem(StatusCodes.Status409Conflict, exception.Message),
@@ -34,7 +37,8 @@ internal sealed class GlobalExceptionHandler(
         }
         else
         {
-            logger.LogWarning("Request failed with {StatusCode}: {Detail}", status, problem.Detail ?? problem.Title);
+            var detail = exception is BadHttpRequestException badRequest ? OnOneLine(RawMessage(badRequest)) : problem.Detail;
+            logger.LogWarning("Request failed with {StatusCode}: {Detail}", status, detail ?? problem.Title);
         }
 
         httpContext.Response.StatusCode = status;
@@ -57,6 +61,9 @@ internal sealed class GlobalExceptionHandler(
 
     private static ProblemDetails Problem(int status, string? detail) => new() { Status = status, Detail = detail };
 
-    private static string BadRequestDetail(BadHttpRequestException exception) =>
+    private static string RawMessage(BadHttpRequestException exception) =>
         exception.InnerException is JsonException json ? json.Message : exception.Message;
+
+    // The raw message can hold client input; a line break in it would start a fake log line.
+    private static string OnOneLine(string text) => string.Concat(text.Select(c => char.IsControl(c) ? ' ' : c));
 }

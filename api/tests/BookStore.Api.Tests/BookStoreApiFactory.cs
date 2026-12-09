@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Serilog.Core;
 
 namespace BookStore.Api.Tests;
 
@@ -28,12 +29,15 @@ internal sealed class BookStoreApiFactory : WebApplicationFactory<Program>
 
     public FakeBookCatalog Catalog { get; } = new();
 
+    public LogCapture Logs { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:BookStore", _connectionString);
         builder.ConfigureTestServices(services => services
             .AddSingleton<TimeProvider>(Clock)
-            .AddSingleton<IBookCatalog>(Catalog));
+            .AddSingleton<IBookCatalog>(Catalog)
+            .AddSingleton<ILogEventSink>(Logs));
     }
 
     protected override void Dispose(bool disposing)
