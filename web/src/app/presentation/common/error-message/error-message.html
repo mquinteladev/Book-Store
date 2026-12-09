@@ -1,0 +1,17 @@
+@if (variant() === 'error') {
+  <p-message severity="error" icon="pi pi-times-circle">
+    <div class="flex flex-wrap items-center gap-3">
+      <span>{{ message() }}</span>
+      @if (label(); as text) {
+        <p-button [label]="text" severity="secondary" size="small" (onClick)="action.emit()" />
+      }
+    </div>
+  </p-message>
+} @else {
+  <div class="flex flex-col items-center gap-3 px-3 py-12 text-center">
+    <p class="text-surface-700">{{ message() }}</p>
+    @if (label(); as text) {
+      <p-button [label]="text" (onClick)="action.emit()" />
+    }
+  </div>
+}
