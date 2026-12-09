@@ -17,13 +17,14 @@ public sealed class SearchCatalogHandler(IBookCatalog catalog, IBookStoreDbConte
         var storedMatches = await dbContext.Books
             .AsNoTracking()
             .Where(DuplicateBookRule.SameBookAsAny(keys, isbns))
-            .Select(book => new { book.OpenLibraryKey, book.Isbn })
             .ToListAsync(cancellationToken);
 
-        var inStore = DuplicateBookRule.InStore(storedMatches.Select(book => (book.OpenLibraryKey, book.Isbn)));
-
+        // The same rule again, now per result, on the few books the query found (at most a couple per result).
         var items = found.Items
-            .Select(item => item with { AlreadyInStore = inStore(item.OpenLibraryKey, item.Isbn) })
+            .Select(item => item with
+            {
+                AlreadyInStore = storedMatches.AsQueryable().Any(DuplicateBookRule.SameBookAs(item.OpenLibraryKey, item.Isbn)),
+            })
             .ToList();
 
         return found with { Items = items };
