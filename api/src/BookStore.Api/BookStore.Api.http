@@ -53,3 +53,12 @@ Content-Type: application/json
   "genre": "Fantasy",
   "price": 12.99
 }
+
+### Update store-owned fields only: 200 + the updated book
+PUT {{BookStore.Api_HostAddress}}/api/books/{{bookId}}
+Content-Type: application/json
+
+{ "genre": "SciFi", "price": 17.50, "stock": 3, "description": "Signed copy" }
+
+### Delete: 204
+DELETE {{BookStore.Api_HostAddress}}/api/books/{{bookId}}

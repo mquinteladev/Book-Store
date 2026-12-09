@@ -1,6 +1,8 @@
 using BookStore.Application.Features.Books.AddBook;
+using BookStore.Application.Features.Books.DeleteBook;
 using BookStore.Application.Features.Books.GetBookById;
 using BookStore.Application.Features.Books.GetBooks;
+using BookStore.Application.Features.Books.UpdateBook;
 using MediatR;
 
 namespace BookStore.Api.Endpoints;
@@ -28,6 +30,17 @@ public static class BookEndpoints
         {
             var book = await sender.Send(command, cancellationToken);
             return TypedResults.CreatedAtRoute(book, GetBookByIdRouteName, new { id = book.Id });
+        });
+
+        books.MapPut("/{id:guid}", async (Guid id, UpdateBookRequest body, ISender sender, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await sender.Send(
+                new UpdateBookCommand(id, body.Genre, body.Price, body.Stock, body.Description),
+                cancellationToken)));
+
+        books.MapDelete("/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new DeleteBookCommand(id), cancellationToken);
+            return TypedResults.NoContent();
         });
 
         return app;
