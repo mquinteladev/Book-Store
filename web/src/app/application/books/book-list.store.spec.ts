@@ -1,12 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_BOOK_QUERY } from '@domain/books/book-query';
 import { BookRepository } from '@domain/books/book-repository';
-import { AppError } from '@domain/common/app-error';
 import { aBook, someBooks } from '@testing/book-builder';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { BookListStore } from './book-list.store';
-
-const NETWORK_ERROR: AppError = { kind: 'network', message: "Can't reach the Book Store API." };
+import { NETWORK_ERROR } from '@testing/app-errors';
 
 function setUp(fake = new FakeBookRepository(someBooks(25))) {
   TestBed.configureTestingModule({ providers: [{ provide: BookRepository, useValue: fake }] });

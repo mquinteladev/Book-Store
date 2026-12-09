@@ -5,6 +5,7 @@ import { someBooks } from '@testing/book-builder';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { render, screen } from '@testing-library/angular';
 import { Footer } from './footer';
+import { NETWORK_ERROR } from '@testing/app-errors';
 
 async function renderFooter(fake: FakeBookRepository) {
   const view = await render(Footer, { providers: [{ provide: BookRepository, useValue: fake }] });
@@ -47,7 +48,7 @@ describe('Footer', () => {
 
   it('shows no count when the list failed to load, so "0 books" never stands for "API down"', async () => {
     const fake = new FakeBookRepository(someBooks(3));
-    fake.failing.list = { kind: 'network', message: "Can't reach the Book Store API." };
+    fake.failing.list = NETWORK_ERROR;
     const footerCount = await renderFooter(fake);
 
     expect(footerCount()).toBe('');

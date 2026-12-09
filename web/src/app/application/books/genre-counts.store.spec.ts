@@ -3,6 +3,7 @@ import { BookRepository } from '@domain/books/book-repository';
 import { aBook } from '@testing/book-builder';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { GenreCountsStore } from './genre-counts.store';
+import { NETWORK_ERROR } from '@testing/app-errors';
 
 function setUp(fake: FakeBookRepository) {
   TestBed.configureTestingModule({ providers: [{ provide: BookRepository, useValue: fake }] });
@@ -36,7 +37,7 @@ describe('GenreCountsStore', () => {
 
   it('reports a failure without counts, and refresh loads them again', () => {
     const fake = new FakeBookRepository([aBook().withGenre('SciFi').build()]);
-    fake.failing.genreCounts = { kind: 'network', message: "Can't reach the Book Store API." };
+    fake.failing.genreCounts = NETWORK_ERROR;
     const store = setUp(fake);
 
     expect(store.status()).toBe('error');

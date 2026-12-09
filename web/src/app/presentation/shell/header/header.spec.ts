@@ -5,6 +5,7 @@ import { FakeBookRepository } from '@testing/fake-book-repository';
 import { render, screen, waitFor } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { Header } from './header';
+import { NETWORK_ERROR } from '@testing/app-errors';
 
 async function openGenreFilter(fake: FakeBookRepository) {
   const { fixture } = await render(Header, {
@@ -57,7 +58,7 @@ describe('Header', () => {
 
   it('still offers every genre when the counts fail, and says the counts are unavailable', async () => {
     const fake = new FakeBookRepository();
-    fake.failing.genreCounts = { kind: 'network', message: "Can't reach the Book Store API." };
+    fake.failing.genreCounts = NETWORK_ERROR;
     const options = await openGenreFilter(fake);
 
     expect(options).toEqual(['All genres', ...GENRES]);
@@ -66,7 +67,7 @@ describe('Header', () => {
 
   it('tries the counts again when the filter is opened after they failed', async () => {
     const fake = new FakeBookRepository([aBook().withGenre('SciFi').build()]);
-    fake.failing.genreCounts = { kind: 'network', message: "Can't reach the Book Store API." };
+    fake.failing.genreCounts = NETWORK_ERROR;
     await openGenreFilter(fake);
     expect(screen.getByText('Counts unavailable right now.')).toBeTruthy();
 
