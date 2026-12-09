@@ -3,18 +3,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BookStore.Infrastructure.Tests.Persistence;
 
-public sealed class BookStoreSeederTests : IDisposable
+public sealed class DatabaseInitializerTests : IDisposable
 {
+    private const int SampleBookCount = 8;
+
     private readonly TestDatabase _database = TestDatabase.CreateWithoutSchema();
 
     [Fact]
-    public async Task Seeder_SeedsOnlyNewDatabase()
+    public async Task Initialize_AddsSampleBooksOnlyToANewDatabase()
     {
         var booksAfterFirstStart = await InitializeAndCountBooksAsync();
         await DeleteAllBooksAsync();
         var booksAfterRestart = await InitializeAndCountBooksAsync();
 
-        booksAfterFirstStart.ShouldBe(8);
+        booksAfterFirstStart.ShouldBe(SampleBookCount);
         booksAfterRestart.ShouldBe(0);
     }
 

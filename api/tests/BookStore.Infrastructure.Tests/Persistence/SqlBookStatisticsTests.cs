@@ -9,7 +9,7 @@ public sealed class SqlBookStatisticsTests : IDisposable
     private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
-    public async Task SqlBookStatistics_GroupsBooksByGenre()
+    public async Task GetGenreCounts_CountsBooksPerGenre()
     {
         await using (var context = _database.CreateContext())
         {

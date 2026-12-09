@@ -9,7 +9,7 @@ public sealed class BookStoreDbContextTests : IDisposable
     private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
-    public async Task SaveChanges_OnUniqueViolation_ThrowsDuplicate()
+    public async Task SaveChanges_WhenSameBookIsSavedTwiceAtOnce_ThrowsDuplicate()
     {
         await using (var context = _database.CreateContext())
         {
@@ -25,7 +25,7 @@ public sealed class BookStoreDbContextTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveChanges_OnOtherConstraint_DoesNotTranslate()
+    public async Task SaveChanges_OnOtherDatabaseError_KeepsTheOriginalError()
     {
         await using var context = _database.CreateContext();
         var book = new BookBuilder().Build();

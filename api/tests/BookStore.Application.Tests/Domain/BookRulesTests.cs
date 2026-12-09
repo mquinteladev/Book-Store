@@ -13,7 +13,7 @@ public class BookRulesTests
     [InlineData("97804410135X3", false)]
     [InlineData("978-0441013593", false)]
     [InlineData("", false)]
-    public void IsValidIsbn(string isbn, bool expected)
+    public void IsValidIsbn_AcceptsOnlyIsbn10AndIsbn13Shapes(string isbn, bool expected)
     {
         BookRules.IsValidIsbn(isbn).ShouldBe(expected);
     }
