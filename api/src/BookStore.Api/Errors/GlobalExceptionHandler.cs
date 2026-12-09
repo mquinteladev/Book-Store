@@ -31,7 +31,11 @@ internal sealed class GlobalExceptionHandler(
         };
 
         var status = problem.Status!.Value;
-        if (status >= StatusCodes.Status500InternalServerError)
+        if (exception is CatalogUnavailableException)
+        {
+            // Already logged once, as a warning, by the catalog: an outage is expected, not a crash.
+        }
+        else if (status >= StatusCodes.Status500InternalServerError)
         {
             logger.LogError(exception, "Request failed with {StatusCode}", status);
         }

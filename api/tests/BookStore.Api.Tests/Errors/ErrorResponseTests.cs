@@ -43,6 +43,17 @@ public sealed class ErrorResponseTests : IDisposable
         warning.RenderMessage().ShouldNotContain("\n");
     }
 
+    [Fact]
+    public async Task CatalogOutage_IsNotLoggedAgainAsAnError()
+    {
+        _factory.Catalog.IsDown = true;
+
+        var response = await _client.GetAsync("/api/catalog/search?q=dune");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable);
+        _factory.Logs.From(ErrorHandler).ShouldBeEmpty();
+    }
+
     public void Dispose()
     {
         _client.Dispose();
