@@ -8,9 +8,6 @@ using MediatR;
 
 namespace BookStore.Api.Endpoints;
 
-/// <summary>
-/// HTTP surface for books. Each endpoint only binds the request and hands it to the mediator.
-/// </summary>
 public static class BookEndpoints
 {
     public const string GetBookByIdRouteName = "GetBookById";

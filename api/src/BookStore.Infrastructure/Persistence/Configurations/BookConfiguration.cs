@@ -27,8 +27,7 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
         book.Property(b => b.Description)
             .HasMaxLength(BookRules.MaxDescriptionLength);
 
-        // The SQLite provider stores decimal as TEXT and cannot ORDER BY it.
-        // Price has at most 2 decimals and is at most 10 000, so double is exact enough.
+        // SQLite can't ORDER BY decimal; with 2 decimals and a 10 000 cap, double is exact enough.
         book.Property(b => b.Price)
             .HasConversion<double>();
 

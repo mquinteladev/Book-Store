@@ -4,8 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BookStore.Application.Common.Abstractions;
 
 /// <summary>
-/// What handlers need from the database. DbContext is already a unit of work and a repository,
-/// so handlers use it directly instead of a generic repository that would hide LINQ.
+/// DbContext is already a unit of work and repository, so there is no generic repository on top.
 /// </summary>
 public interface IBookStoreDbContext
 {
