@@ -70,7 +70,7 @@ public sealed class AddBookHandlerTests : IDisposable
         var exception = await Should.ThrowAsync<DuplicateBookException>(
             () => SendAsync(Command(openLibraryKey: "/works/OL893414W", isbn: null)));
 
-        exception.Message.ShouldBe("A book with Open Library key '/works/OL893414W' is already in the store.");
+        exception.Message.ShouldBe("This book is already in the store (Open Library key '/works/OL893414W').");
     }
 
     [Fact]

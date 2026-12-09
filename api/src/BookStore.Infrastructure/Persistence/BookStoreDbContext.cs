@@ -23,7 +23,7 @@ public sealed class BookStoreDbContext(DbContextOptions<BookStoreDbContext> opti
             when (exception.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraintFailed })
         {
             // Two adds of the same book can both pass the handler's duplicate check; the unique index stops the second one.
-            throw new DuplicateBookException("A book with the same Open Library key or ISBN already exists.", exception);
+            throw DuplicateBookException.FromUniqueIndex(exception);
         }
     }
 
