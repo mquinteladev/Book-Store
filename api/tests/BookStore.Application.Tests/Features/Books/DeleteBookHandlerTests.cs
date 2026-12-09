@@ -10,15 +10,16 @@ public sealed class DeleteBookHandlerTests : IDisposable
     private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
-    public async Task DeleteBook_RemovesBook()
+    public async Task DeleteBook_RemovesOnlyThatBook()
     {
-        var book = new BookBuilder().Build();
-        await _database.AddAsync(book);
+        var toDelete = new BookBuilder().Build();
+        var toKeep = new BookBuilder().Build();
+        await _database.AddAsync(toDelete, toKeep);
 
-        await SendAsync(new DeleteBookCommand(book.Id));
+        await SendAsync(new DeleteBookCommand(toDelete.Id));
 
         await using var context = _database.CreateContext();
-        (await context.Books.AnyAsync(b => b.Id == book.Id)).ShouldBeFalse();
+        (await context.Books.Select(b => b.Id).ToListAsync()).ShouldBe([toKeep.Id]);
     }
 
     [Fact]
