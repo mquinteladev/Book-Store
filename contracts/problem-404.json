@@ -3,5 +3,6 @@
   "title": "Not Found",
   "status": 404,
   "detail": "Book '3f2c9a8e-0000-4000-8000-000000000404' was not found.",
-  "traceId": "<any>"
+  "traceId": "<any>",
+  "correlationId": "<any>"
 }

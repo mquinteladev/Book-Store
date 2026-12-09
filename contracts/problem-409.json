@@ -3,5 +3,6 @@
   "title": "Conflict",
   "status": 409,
   "detail": "This book is already in the store (Open Library key '/works/OL46125W' or ISBN '0007270429').",
-  "traceId": "<any>"
+  "traceId": "<any>",
+  "correlationId": "<any>"
 }

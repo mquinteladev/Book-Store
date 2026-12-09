@@ -1,5 +1,6 @@
 using System.Net;
 using BookStore.Application.Common.Abstractions;
+using BookStore.Application.Common.Correlation;
 using BookStore.Application.Common.Exceptions;
 using BookStore.Application.Features.Catalog.SearchCatalog;
 using BookStore.Infrastructure.OpenLibrary;
@@ -142,6 +143,17 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         request.Headers.UserAgent.ToString().ShouldBe(UserAgent);
         request.RequestUri!.Query.ShouldContain("q=the%20hobbit");
         request.RequestUri.Query.ShouldContain("limit=10");
+    }
+
+    [Fact]
+    public async Task CorrelationIdHandler_ForwardsHeader()
+    {
+        _openLibrary.RespondWithDocs();
+        CorrelationContext.Id = "request-42";
+
+        await SearchAsync("dune");
+
+        _openLibrary.LastRequest!.Headers.GetValues(CorrelationContext.HeaderName).ShouldBe(["request-42"]);
     }
 
     public static TheoryData<string> OutageCases => ["status 500", "timeout", "invalid JSON"];

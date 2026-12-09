@@ -1,4 +1,5 @@
 using BookStore.Application.Common.Abstractions;
+using BookStore.Infrastructure.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
@@ -14,6 +15,7 @@ internal static class OpenLibraryServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddTransient<CorrelationIdDelegatingHandler>();
         services.AddHttpClient<IBookCatalog, OpenLibraryCatalog>((serviceProvider, client) =>
             {
                 var options = serviceProvider.GetRequiredService<IOptions<OpenLibraryOptions>>().Value;
@@ -23,6 +25,7 @@ internal static class OpenLibraryServiceCollectionExtensions
                 // The resilience handler owns every timeout; a second one would give confusing errors.
                 client.Timeout = Timeout.InfiniteTimeSpan;
             })
+            .AddHttpMessageHandler<CorrelationIdDelegatingHandler>()
             .AddStandardResilienceHandler()
             .Configure((resilience, serviceProvider) =>
             {

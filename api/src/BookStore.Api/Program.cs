@@ -1,10 +1,17 @@
 using System.Text.Json.Serialization;
 using BookStore.Api.Endpoints;
 using BookStore.Api.Errors;
+using BookStore.Api.Middleware;
 using BookStore.Application;
+using BookStore.Application.Common.Correlation;
 using BookStore.Infrastructure;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSerilog((services, logger) => logger
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services));
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
@@ -19,7 +26,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RespectNullableAnnotations = true;
 });
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+    context.ProblemDetails.Extensions["correlationId"] = CorrelationContext.Id);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // Default is true only in Development; elsewhere bad JSON would get a bare 400 that skips GlobalExceptionHandler.
@@ -27,6 +35,9 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 
 var app = builder.Build();
 
+// Order matters; see README, "Request pipeline".
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

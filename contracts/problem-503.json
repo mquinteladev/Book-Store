@@ -3,5 +3,6 @@
   "title": "Service Unavailable",
   "status": 503,
   "detail": "The book catalog is temporarily unavailable. Please try again in a moment.",
-  "traceId": "<any>"
+  "traceId": "<any>",
+  "correlationId": "<any>"
 }

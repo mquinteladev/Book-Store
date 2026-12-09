@@ -3,6 +3,7 @@
   <ItemGroup>
     <!-- Design-time only: lets `dotnet ef` use this project as the startup project. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Serilog.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
