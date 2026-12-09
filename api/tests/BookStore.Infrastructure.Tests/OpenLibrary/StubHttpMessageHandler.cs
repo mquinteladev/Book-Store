@@ -14,6 +14,8 @@ internal sealed class StubHttpMessageHandler : HttpMessageHandler
 
     public HttpRequestMessage? LastRequest { get; private set; }
 
+    public TaskCompletionSource RequestReceived { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public void RespondWith(HttpStatusCode status, string body) =>
         _respond = _ => Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body) });
 
@@ -22,6 +24,12 @@ internal sealed class StubHttpMessageHandler : HttpMessageHandler
         {
             Content = JsonContent.Create(new { num_found = docs.Length, docs }),
         });
+
+    public void RespondInTurn(params HttpResponseMessage[] responses)
+    {
+        var next = new Queue<HttpResponseMessage>(responses);
+        _respond = _ => Task.FromResult(next.Dequeue());
+    }
 
     public void Throw(Exception exception) => _respond = _ => Task.FromException<HttpResponseMessage>(exception);
 
@@ -38,6 +46,7 @@ internal sealed class StubHttpMessageHandler : HttpMessageHandler
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         LastRequest = request;
+        RequestReceived.TrySetResult();
         return _respond(cancellationToken);
     }
 

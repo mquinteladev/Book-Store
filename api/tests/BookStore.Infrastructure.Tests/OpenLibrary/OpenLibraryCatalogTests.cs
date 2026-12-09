@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
 using BookStore.Application.Common.Abstractions;
 using BookStore.Application.Common.Correlation;
 using BookStore.Application.Common.Exceptions;
@@ -7,6 +8,9 @@ using BookStore.Application.Features.Catalog.SearchCatalog;
 using BookStore.Infrastructure.OpenLibrary;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
+using Polly.CircuitBreaker;
 
 namespace BookStore.Infrastructure.Tests.OpenLibrary;
 
@@ -19,7 +23,7 @@ public sealed class OpenLibraryCatalogTests : IDisposable
 
     public OpenLibraryCatalogTests() => _services = BuildServices(totalTimeoutSeconds: 8);
 
-    private ServiceProvider BuildServices(int totalTimeoutSeconds)
+    private ServiceProvider BuildServices(int totalTimeoutSeconds, int maxRetryAttempts = 1)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -30,7 +34,7 @@ public sealed class OpenLibraryCatalogTests : IDisposable
                 ["OpenLibrary:SearchLimit"] = "10",
                 ["OpenLibrary:AttemptTimeoutSeconds"] = "1",
                 ["OpenLibrary:TotalTimeoutSeconds"] = totalTimeoutSeconds.ToString(CultureInfo.InvariantCulture),
-                ["OpenLibrary:MaxRetryAttempts"] = "1",
+                ["OpenLibrary:MaxRetryAttempts"] = maxRetryAttempts.ToString(CultureInfo.InvariantCulture),
                 ["OpenLibrary:RetryDelayMilliseconds"] = "1",
             })
             .Build();
@@ -159,27 +163,63 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         _openLibrary.LastRequest!.Headers.GetValues(CorrelationContext.HeaderName).ShouldBe(["request-42"]);
     }
 
-    public static TheoryData<string> OutageCases => ["status 500", "timeout", "invalid JSON"];
-
-    [Theory]
-    [MemberData(nameof(OutageCases))]
-    public async Task Search_On500_Timeout_OrInvalidJson_ThrowsCatalogUnavailable(string outage)
+    [Fact]
+    public async Task Search_WhenOpenLibraryKeepsFailing_ThrowsCatalogUnavailable()
     {
-        switch (outage)
-        {
-            case "status 500":
-                _openLibrary.RespondWith(HttpStatusCode.InternalServerError, "");
-                break;
-            case "timeout":
-                // What HttpClient throws when a request times out without the caller cancelling.
-                _openLibrary.Throw(new TaskCanceledException("The request timed out."));
-                break;
-            case "invalid JSON":
-                _openLibrary.RespondWith(HttpStatusCode.OK, "<html>Service Unavailable</html>");
-                break;
-        }
+        _openLibrary.RespondWith(HttpStatusCode.InternalServerError, "");
 
         await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+    }
+
+    [Fact]
+    public async Task Search_WhenOpenLibraryReturnsSomethingOtherThanJson_ThrowsCatalogUnavailable()
+    {
+        _openLibrary.RespondWith(HttpStatusCode.OK, "<html>Service Unavailable</html>");
+
+        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+    }
+
+    [Fact]
+    public async Task Search_WhenEveryAttemptTimesOut_ThrowsCatalogUnavailable()
+    {
+        _openLibrary.NeverRespond();
+
+        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+    }
+
+    [Fact]
+    public async Task Search_WhenTheCircuitIsOpen_ThrowsCatalogUnavailable()
+    {
+        _openLibrary.Throw(new BrokenCircuitException());
+
+        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+    }
+
+    [Fact]
+    public async Task Search_WhenTheFirstAttemptFails_RetriesAndReturnsResults()
+    {
+        _openLibrary.RespondInTurn(
+            new HttpResponseMessage(HttpStatusCode.InternalServerError),
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { num_found = 1, docs = new[] { new { key = "/works/OL1W", title = "Dune" } } }) });
+
+        var result = await SearchAsync("dune");
+
+        result.Items.ShouldHaveSingleItem().Title.ShouldBe("Dune");
+    }
+
+    [Fact]
+    public void AddOpenLibraryCatalog_AppliesTheConfiguredTimeoutsAndRetries()
+    {
+        _services.Dispose();
+        _services = BuildServices(totalTimeoutSeconds: 8, maxRetryAttempts: 2);
+
+        var resilience = _services.GetRequiredService<IOptionsMonitor<HttpStandardResilienceOptions>>()
+            .Get($"{nameof(IBookCatalog)}-standard");
+
+        resilience.AttemptTimeout.Timeout.ShouldBe(TimeSpan.FromSeconds(1));
+        resilience.TotalRequestTimeout.Timeout.ShouldBe(TimeSpan.FromSeconds(8));
+        resilience.Retry.MaxRetryAttempts.ShouldBe(2);
+        resilience.Retry.Delay.ShouldBe(TimeSpan.FromMilliseconds(1));
     }
 
     [Fact]
@@ -194,15 +234,16 @@ public sealed class OpenLibraryCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task Search_WhenCallerCancels_RethrowsCancellation()
+    public async Task Search_WhenCallerCancelsDuringTheRequest_RethrowsCancellation()
     {
         _openLibrary.NeverRespond();
         using var closedDialog = new CancellationTokenSource();
+        var search = SearchAsync("dune", closedDialog.Token);
+        await _openLibrary.RequestReceived.Task;
+
         await closedDialog.CancelAsync();
 
-        var exception = await Should.ThrowAsync<OperationCanceledException>(() => SearchAsync("dune", closedDialog.Token));
-
-        exception.ShouldNotBeOfType<CatalogUnavailableException>();
+        await Should.ThrowAsync<OperationCanceledException>(() => search);
     }
 
     public void Dispose() => _services.Dispose();
