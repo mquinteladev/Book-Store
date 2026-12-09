@@ -45,12 +45,10 @@ public sealed class GetBooksValidatorTests
         _validator.TestValidate(new GetBooksQuery(Genre: genre)).ShouldHaveValidationErrorFor(x => x.Genre);
     }
 
-    [Theory]
-    [InlineData("foo")]
-    [InlineData("")]
-    public void GetBooks_WithUnknownSortBy_IsRejected(string sortBy)
+    [Fact]
+    public void GetBooks_WithUnknownSortBy_IsRejected()
     {
-        _validator.TestValidate(new GetBooksQuery(SortBy: sortBy)).ShouldHaveValidationErrorFor(x => x.SortBy);
+        _validator.TestValidate(new GetBooksQuery(SortBy: "foo")).ShouldHaveValidationErrorFor(x => x.SortBy);
     }
 
     [Fact]

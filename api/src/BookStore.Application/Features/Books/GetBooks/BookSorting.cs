@@ -29,7 +29,8 @@ public static class BookSorting
 
     public static IOrderedQueryable<Book> SortBy(this IQueryable<Book> books, string? sortBy, string? sortDirection)
     {
-        if (!SortsByField.TryGetValue(sortBy ?? "title", out var sort))
+        // An empty value (?sortBy=) means not sent, like an empty genre filter.
+        if (!SortsByField.TryGetValue(string.IsNullOrWhiteSpace(sortBy) ? "title" : sortBy, out var sort))
         {
             throw new ArgumentException($"'{sortBy}' is not a sortable field.", nameof(sortBy));
         }

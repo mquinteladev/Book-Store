@@ -21,12 +21,12 @@ public sealed class GetBooksValidator : AbstractValidator<GetBooksQuery>
 
         RuleFor(x => x.SortBy)
             .Must(sortBy => BookSorting.SortableFields.Contains(sortBy, StringComparer.OrdinalIgnoreCase))
-            .When(x => x.SortBy is not null)
+            .When(x => !string.IsNullOrWhiteSpace(x.SortBy))
             .WithMessage($"'{{PropertyValue}}' is not sortable. Use one of: {string.Join(", ", BookSorting.SortableFields)}.");
 
         RuleFor(x => x.SortDirection)
             .Must(direction => BookSorting.Directions.Contains(direction, StringComparer.OrdinalIgnoreCase))
-            .When(x => x.SortDirection is not null)
+            .When(x => !string.IsNullOrWhiteSpace(x.SortDirection))
             .WithMessage($"'{{PropertyValue}}' is not a sort direction. Use {string.Join(" or ", BookSorting.Directions)}.");
     }
 }

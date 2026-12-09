@@ -112,6 +112,18 @@ public sealed class BookEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task GetBooks_WithEmptySortParameters_UsesTheDefaultSort()
+    {
+        var sorted = await _client.GetFromJsonAsync<JsonObject>("/api/books");
+
+        var response = await _client.GetAsync("/api/books?sortBy=&sortDirection=%20");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await response.Content.ReadFromJsonAsync<JsonObject>();
+        page!["items"]!.ToJsonString().ShouldBe(sorted!["items"]!.ToJsonString());
+    }
+
+    [Fact]
     public async Task GetBooks_ReturnsGenreAsStringName_AndDatesWithUtcMarker()
     {
         var book = await FirstBookAsync();
