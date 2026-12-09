@@ -23,3 +23,8 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The page frame: centred, max width, page padding. One definition for Header, Body and Footer. */
+@utility page-frame {
+  @apply mx-auto max-w-6xl px-3 sm:px-4;
+}

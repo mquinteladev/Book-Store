@@ -10,7 +10,7 @@ interface ProblemDetails {
   correlationId?: unknown;
 }
 
-export const ERROR_MESSAGES = {
+const ERROR_MESSAGES = {
   network: (apiBaseUrl: string) =>
     `Can't reach the Book Store API at ${apiBaseUrl}. Check that it's running, then try again.`,
   invalid: 'The request was not accepted. Please check the values and try again.',
