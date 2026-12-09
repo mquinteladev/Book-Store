@@ -1,7 +1,8 @@
 # Book Store
 
 A small book store: a .NET 10 Web API (`/api`) that manages books in SQLite and searches Open Library, plus a web client
-(`/web`, Angular 21, in progress). Shared response contracts live in `/contracts`.
+(`/web`, Angular 21 with PrimeNG and Tailwind CSS) to browse, add, edit and delete them. Shared response contracts live
+in `/contracts`.
 
 ## Run the API
 
@@ -28,16 +29,26 @@ npm ci
 npm start
 ```
 
-The web client opens on **http://localhost:4200** and calls the API on http://localhost:5080.
+The web client opens on **http://localhost:4200** and calls the API at the `apiBaseUrl` in
+`web/src/environments/environment.ts` (http://localhost:5080).
 
-End-to-end tests need the .NET 10 SDK too: they start a fake Open Library, the API (with a new SQLite file per run) and
-the web client on their own ports (4201, 5081, 5090), so a running dev stack is never touched.
+| | Web | API | Open Library |
+|---|---|---|---|
+| Development (`npm start` + `dotnet run`) | 4200 | 5080 | the real one |
+| End to end (`npm run e2e`) | 4201 | 5081 | a fake one on 5090 |
 
 ```bash
 cd web
+npm test                          # unit and component tests
 npx playwright install chromium   # once
-npm run e2e
+npm run e2e                       # end-to-end tests
+npm run e2e:live                  # optional: one test against the real Open Library
+npm run verify                    # format check, unit tests, build, end-to-end tests
 ```
+
+End-to-end tests need the .NET 10 SDK too: they start a fake Open Library, the API (with a new SQLite file per run) and
+the web client on their own ports, so a running dev stack is never touched. `E2E_PORT_OFFSET` moves all three ports if
+they are taken.
 
 ## Test the API
 
@@ -88,7 +99,7 @@ The hand-written SQL query (books per genre) is in
 - **Clean Architecture with vertical slices.** Four projects keep dependencies pointing inward; inside Application, each
   use case has its own folder. Architecture tests check the rules that project references can't.
 - **No repository in the API.** `DbContext` is already a unit of work and a repository; Application uses it through an
-  interface and never sees SQLite. The web client will use the Repository pattern, because its data source is HTTP.
+  interface and never sees SQLite. The web client uses the Repository pattern, because its data source is HTTP.
 - **MediatR is pinned to 12.5.0**, the last Apache-2.0 version, which has everything used here. As the spec notes, later
   versions need a commercial license for larger organizations.
 - **Adding a book trusts the catalog result the client sends back**, after validating it like any other input. Saving
@@ -104,12 +115,26 @@ The hand-written SQL query (books per genre) is in
 - **The description is typed in by hand.** The spec accepts a manual description, and fetching it would add an Open
   Library call each time a book is added.
 
+- **The Header, Body and Footer share one signal store** instead of inputs and outputs: they share state, so the
+  state has one owner, in the application layer.
+- **The web client mirrors the API's limits** for instant feedback, and a test compares them with a file the API
+  generates, so the two can't drift apart.
+
 ## What I'd do next
 
 - Fetch the description from Open Library's work endpoint, which returns it either as text or as an object.
-- Page through catalog results; only the first page (10 results by default) is shown today.
+- Page through catalog results, in the API and the add dialog; only the first page (10 results by default) is shown
+  today.
 - Re-fetch the chosen book by its key on save, instead of trusting the client's copy.
 - Add optimistic concurrency to edits; today the last save wins.
 - Store prices as integer cents if they are ever added up in SQL.
 - Add an audit table with user names once there is a login.
 - For production, allow only known CORS origins and show Swagger UI only in Development.
+- Keep the genre filter, page and sort in the URL, so a view can be bookmarked and shared.
+- Move the forms to Angular's Signal Forms once they are stable.
+- Generate the web client's DTOs from the OpenAPI document.
+- Test the Open Library circuit breaker's fail-fast end to end.
+- Run the end-to-end tests in Firefox and WebKit too.
+- Run `npm run verify` and `dotnet test` in CI on every push.
+- Add a global Angular `ErrorHandler` that shows a toast for unexpected runtime errors; today the end-to-end tests fail
+  on them, but a user would only see them in the console.
