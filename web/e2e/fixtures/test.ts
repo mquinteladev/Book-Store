@@ -5,6 +5,7 @@ import { searchResponse, type OpenLibraryDoc } from '../open-library-stub/search
 import { urls } from '../ports.mjs';
 import type { Genre } from '../../src/app/domain/books/genre';
 import type { AddBookRequestDto, BookDto } from '../../src/app/infrastructure/books/book.dto';
+import type { CatalogResultDto } from '../../src/app/infrastructure/catalog/catalog-result.dto';
 
 export { expect };
 
@@ -17,23 +18,6 @@ const PLACEHOLDER_COVER =
 
 const COVERS_HOST = 'covers.openlibrary.org';
 const COVERS_BASE_URL = `https://${COVERS_HOST}/`;
-
-/** A catalog result as the API returns it (`GET /api/catalog/search`). Replaced by the catalog DTO in commit 8. */
-export interface CatalogResult {
-  openLibraryKey: string;
-  title: string;
-  author: string;
-  isbn: string | null;
-  publishedYear: number | null;
-  coverUrl: string | null;
-  alreadyInStore: boolean;
-}
-
-/** Replaced by the catalog DTO in commit 8. */
-export interface CatalogSearch {
-  items: CatalogResult[];
-  totalFound: number;
-}
 
 /** The store details `addFromStub` may override; the rest of the request comes from the stub's book. */
 export type StoreDetails = Partial<
@@ -49,7 +33,7 @@ export function uniqueTerm(prefix = 'e2e'): string {
  * What the API makes of one stub doc (its Open Library mapper): authors joined or "Unknown author", the first ISBN,
  * the cover from `cover_i`. Kept to the stub's docs, which are always valid.
  */
-function toCatalogResult(doc: OpenLibraryDoc): Omit<CatalogResult, 'alreadyInStore'> {
+function toCatalogResult(doc: OpenLibraryDoc): Omit<CatalogResultDto, 'alreadyInStore'> {
   const isbn = doc.isbn?.[0] ?? null;
   return {
     openLibraryKey: doc.key,
@@ -67,7 +51,7 @@ function toCatalogResult(doc: OpenLibraryDoc): Omit<CatalogResult, 'alreadyInSto
 }
 
 /** The catalog results a search for `term` returns through the API, in order (without `alreadyInStore`). */
-export function stubResults(term: string): Omit<CatalogResult, 'alreadyInStore'>[] {
+export function stubResults(term: string): Omit<CatalogResultDto, 'alreadyInStore'>[] {
   return searchResponse(term).docs.map(toCatalogResult);
 }
 

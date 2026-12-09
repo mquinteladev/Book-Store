@@ -1,13 +1,7 @@
-import {
-  checkA11y,
-  expect,
-  stubResults,
-  test,
-  uniqueTerm,
-  type CatalogSearch,
-} from './fixtures/test';
+import { checkA11y, expect, stubResults, test, uniqueTerm } from './fixtures/test';
 import { GENRES } from '../src/app/domain/books/genre';
 import type { GenreCountDto } from '../src/app/infrastructure/books/book.dto';
+import type { CatalogSearchResultDto } from '../src/app/infrastructure/catalog/catalog-result.dto';
 
 test('the app boots on the E2E stack, and the real API reaches the fake Open Library', async ({
   page,
@@ -27,7 +21,7 @@ test('the app boots on the E2E stack, and the real API reaches the fake Open Lib
   // Through the real API: the stub's books come back mapped, and the API's own database marks the one just added.
   const term = uniqueTerm();
   const expected = stubResults(term);
-  const before = await api.get<CatalogSearch>(`/api/catalog/search?q=${term}`);
+  const before = await api.get<CatalogSearchResultDto>(`/api/catalog/search?q=${term}`);
   expect(before.items).toEqual(expected.map((result) => ({ ...result, alreadyInStore: false })));
   expect(before.items.at(-1)).toMatchObject({
     author: 'Unknown author',
@@ -36,7 +30,7 @@ test('the app boots on the E2E stack, and the real API reaches the fake Open Lib
   });
 
   await api.addFromStub(term, { genre: 'SciFi' });
-  const after = await api.get<CatalogSearch>(`/api/catalog/search?q=${term}`);
+  const after = await api.get<CatalogSearchResultDto>(`/api/catalog/search?q=${term}`);
   expect(after.items.map((result) => result.alreadyInStore)).toEqual([true, false, false, false]);
 
   await checkA11y(page);

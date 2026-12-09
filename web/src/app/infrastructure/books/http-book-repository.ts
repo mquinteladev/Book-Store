@@ -5,9 +5,9 @@ import { BookQuery } from '@domain/books/book-query';
 import { BookRepository } from '@domain/books/book-repository';
 import { GenreCount } from '@domain/books/genre-count';
 import { Page } from '@domain/common/page';
-import { catchError, map, Observable, throwError, timeout } from 'rxjs';
-import { API_BASE_URL, REQUEST_TIMEOUT_MS } from '../api-config';
-import { toAppError } from '../errors/problem-details';
+import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../api-config';
+import { callApi } from '../call-api';
 import { BookDto, GenreCountDto, PagedBooksDto } from './book.dto';
 import {
   toAddBookRequest,
@@ -60,15 +60,10 @@ export class HttpBookRepository extends BookRepository {
     return `${this.booksUrl}/${encodeURIComponent(id)}`;
   }
 
-  /** Time limit, mapping and error translation, the same for every call. */
   private send<Dto, Model>(
     request: Observable<Dto>,
     toModel: (dto: Dto) => Model,
   ): Observable<Model> {
-    return request.pipe(
-      timeout(REQUEST_TIMEOUT_MS),
-      map(toModel),
-      catchError((error: unknown) => throwError(() => toAppError(error, this.apiBaseUrl))),
-    );
+    return callApi(request, toModel, this.apiBaseUrl);
   }
 }
