@@ -1,0 +1,3 @@
+# Test names describe behavior (Method_Scenario_ExpectedResult), so async tests don't end in "Async".
+[*.cs]
+dotnet_naming_rule.async_methods_end_in_async.severity = none
