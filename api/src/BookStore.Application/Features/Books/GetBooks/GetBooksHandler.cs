@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using BookStore.Application.Common.Abstractions;
 using BookStore.Application.Common.Paging;
 using BookStore.Domain.Books;
@@ -16,7 +17,7 @@ public sealed class GetBooksHandler(IBookStoreDbContext dbContext) : IRequestHan
         {
             if (!GenreParser.TryParse(query.Genre, out var genre))
             {
-                throw new ArgumentException($"'{query.Genre}' is not a known genre.", nameof(query));
+                throw new UnreachableException("GetBooksValidator rejects an unknown genre before this handler runs.");
             }
 
             books = books.Where(b => b.Genre == genre);

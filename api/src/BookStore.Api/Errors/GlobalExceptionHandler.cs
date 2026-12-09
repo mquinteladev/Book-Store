@@ -31,18 +31,18 @@ internal sealed class GlobalExceptionHandler(
         };
 
         var status = problem.Status!.Value;
-        if (exception is CatalogUnavailableException)
+        // A catalog outage is not logged again: the catalog already logged it once, as a warning.
+        if (exception is not CatalogUnavailableException)
         {
-            // Already logged once, as a warning, by the catalog: an outage is expected, not a crash.
-        }
-        else if (status >= StatusCodes.Status500InternalServerError)
-        {
-            logger.LogError(exception, "Request failed with {StatusCode}", status);
-        }
-        else
-        {
-            var detail = exception is BadHttpRequestException badRequest ? OnOneLine(RawMessage(badRequest)) : problem.Detail;
-            logger.LogWarning("Request failed with {StatusCode}: {Detail}", status, detail ?? problem.Title);
+            if (status >= StatusCodes.Status500InternalServerError)
+            {
+                logger.LogError(exception, "Request failed with {StatusCode}", status);
+            }
+            else
+            {
+                var detail = exception is BadHttpRequestException badRequest ? OnOneLine(RawMessage(badRequest)) : problem.Detail;
+                logger.LogWarning("Request failed with {StatusCode}: {Detail}", status, detail ?? problem.Title);
+            }
         }
 
         httpContext.Response.StatusCode = status;

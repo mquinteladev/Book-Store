@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Linq.Expressions;
 using BookStore.Domain.Books;
 
@@ -32,7 +33,7 @@ public static class BookSorting
         // An empty value (?sortBy=) means not sent, like an empty genre filter.
         if (!SortsByField.TryGetValue(string.IsNullOrWhiteSpace(sortBy) ? "title" : sortBy, out var sort))
         {
-            throw new ArgumentException($"'{sortBy}' is not a sortable field.", nameof(sortBy));
+            throw new UnreachableException("GetBooksValidator rejects an unknown sort field before the query runs.");
         }
 
         var descending = string.Equals(sortDirection, Descending, StringComparison.OrdinalIgnoreCase);

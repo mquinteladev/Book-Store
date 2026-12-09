@@ -15,7 +15,8 @@ internal static class OpenLibraryMapper
         // Open Library is edited by its community, so a list can hold a null entry. That entry is skipped, not the whole
         // search: the JSON options catch a null field, but not a null inside a list.
         var items = response.Docs
-            .Where(doc => doc is not null && doc.Key is not null && BookRules.IsOpenLibraryWorkKey(doc.Key) && !string.IsNullOrWhiteSpace(doc.Title))
+            .OfType<OpenLibraryDoc>()
+            .Where(doc => doc.Key is not null && BookRules.IsOpenLibraryWorkKey(doc.Key) && !string.IsNullOrWhiteSpace(doc.Title))
             .Select(doc => ToCatalogResult(doc, currentYear))
             .ToList();
 
@@ -35,15 +36,15 @@ internal static class OpenLibraryMapper
             BuildCoverUrl(doc.CoverI, isbn));
     }
 
-    private static string JoinAuthors(IReadOnlyList<string>? authors)
+    private static string JoinAuthors(IReadOnlyList<string?>? authors)
     {
         var names = authors?.Where(name => !string.IsNullOrWhiteSpace(name)).ToList() ?? [];
         return names.Count > 0 ? string.Join(", ", names) : UnknownAuthor;
     }
 
     // Uppercased so "x" and "X" can't be stored as two different ISBNs.
-    private static string? FirstValidIsbn(IReadOnlyList<string>? isbns) =>
-        isbns?.Where(isbn => isbn is not null).Select(isbn => isbn.ToUpperInvariant()).FirstOrDefault(BookRules.IsValidIsbn);
+    private static string? FirstValidIsbn(IReadOnlyList<string?>? isbns) =>
+        isbns?.OfType<string>().Select(isbn => isbn.ToUpperInvariant()).FirstOrDefault(BookRules.IsValidIsbn);
 
     private static int? ValidPublishedYear(int? year, int currentYear) =>
         year is not null && BookRules.IsValidPublishedYear(year.Value, currentYear) ? year : null;

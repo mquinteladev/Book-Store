@@ -22,7 +22,8 @@ internal static class OpenLibraryServiceCollectionExtensions
                 client.BaseAddress = new Uri(options.BaseUrl);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
 
-                // The resilience handler owns every timeout; a second one would give confusing errors.
+                // Off: the resilience handler times each attempt and the whole call, and OpenLibraryCatalog adds one
+                // total timeout that also covers reading the body. HttpClient's own 100 s default would only get in the way.
                 client.Timeout = Timeout.InfiniteTimeSpan;
             })
             .AddHttpMessageHandler<CorrelationIdDelegatingHandler>()
