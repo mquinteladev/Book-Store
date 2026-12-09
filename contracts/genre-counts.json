@@ -1,0 +1,34 @@
+[
+  {
+    "genre": "Fiction",
+    "count": 1
+  },
+  {
+    "genre": "SciFi",
+    "count": 1
+  },
+  {
+    "genre": "Fantasy",
+    "count": 1
+  },
+  {
+    "genre": "Mystery",
+    "count": 1
+  },
+  {
+    "genre": "Biography",
+    "count": 1
+  },
+  {
+    "genre": "NonFiction",
+    "count": 1
+  },
+  {
+    "genre": "Children",
+    "count": 1
+  },
+  {
+    "genre": "History",
+    "count": 1
+  }
+]

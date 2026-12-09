@@ -1,0 +1,15 @@
+{
+  "id": "<guid>",
+  "title": "Foundation",
+  "author": "Isaac Asimov",
+  "isbn": "0007270429",
+  "publishedYear": 1951,
+  "coverUrl": "https://covers.openlibrary.org/b/id/14612610-M.jpg",
+  "openLibraryKey": "/works/OL46125W",
+  "description": null,
+  "genre": "SciFi",
+  "price": 15.99,
+  "stock": 4,
+  "createdAtUtc": "2026-12-09T10:00:00Z",
+  "updatedAtUtc": "2026-12-09T10:00:00Z"
+}

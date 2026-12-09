@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/BookStore.Application.Tests/BookStore.Application.Tests.csproj" />
     <Project Path="tests/BookStore.Infrastructure.Tests/BookStore.Infrastructure.Tests.csproj" />
+    <Project Path="tests/BookStore.Api.Tests/BookStore.Api.Tests.csproj" />
   </Folder>
 </Solution>

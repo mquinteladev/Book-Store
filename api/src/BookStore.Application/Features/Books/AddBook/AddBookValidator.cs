@@ -1,0 +1,38 @@
+using BookStore.Domain.Books;
+using FluentValidation;
+
+namespace BookStore.Application.Features.Books.AddBook;
+
+public sealed class AddBookValidator : AbstractValidator<AddBookCommand>
+{
+    private const string OpenLibraryWorkKeyPattern = @"^/works/OL\d+W$";
+    private const string CoverUrlPrefix = "https://covers.openlibrary.org/";
+
+    public AddBookValidator(TimeProvider timeProvider)
+    {
+        RuleFor(x => x.OpenLibraryKey)
+            .NotEmpty()
+            .Matches(OpenLibraryWorkKeyPattern)
+            .WithMessage("'{PropertyName}' must be an Open Library work key such as '/works/OL45804W'.");
+
+        RuleFor(x => x.Title).NotEmpty().MaximumLength(BookRules.MaxTitleLength);
+        RuleFor(x => x.Author).NotEmpty().MaximumLength(BookRules.MaxAuthorLength);
+
+        RuleFor(x => x.Isbn)
+            .Must(isbn => isbn is null || BookRules.IsValidIsbn(isbn))
+            .WithMessage("'{PropertyName}' must be 13 digits, or 10 digits where the last may be 'X'.");
+
+        RuleFor(x => x.PublishedYear)
+            .Must(year => year is null || BookRules.IsValidPublishedYear(year.Value, timeProvider.GetUtcNow().Year))
+            .WithMessage("'{PropertyName}' must be between 0 and next year.");
+
+        RuleFor(x => x.CoverUrl)
+            .Must(url => url is null || url.StartsWith(CoverUrlPrefix, StringComparison.Ordinal))
+            .WithMessage($"'{{PropertyName}}' must start with {CoverUrlPrefix}");
+
+        RuleFor(x => x.Genre).IsInEnum();
+        RuleFor(x => x.Price).ValidPrice();
+        RuleFor(x => x.Stock).ValidStock();
+        RuleFor(x => x.Description).ValidDescription();
+    }
+}

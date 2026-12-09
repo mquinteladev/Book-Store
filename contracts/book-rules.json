@@ -1,0 +1,8 @@
+{
+  "maxTitleLength": 300,
+  "maxAuthorLength": 300,
+  "maxDescriptionLength": 4000,
+  "maxPrice": 10000,
+  "priceDecimals": 2,
+  "maxStock": 100000
+}

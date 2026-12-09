@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "id": "<guid>",
+      "title": "Charlotte's Web",
+      "author": "E. B. White",
+      "isbn": "9780606045551",
+      "publishedYear": 1952,
+      "coverUrl": "https://covers.openlibrary.org/b/id/8461797-M.jpg",
+      "openLibraryKey": "/works/OL483391W",
+      "description": null,
+      "genre": "Children",
+      "price": 8.99,
+      "stock": 15,
+      "createdAtUtc": "2026-12-09T10:00:00Z",
+      "updatedAtUtc": "2026-12-09T10:00:00Z"
+    },
+    {
+      "id": "<guid>",
+      "title": "Dune",
+      "author": "Frank Herbert",
+      "isbn": "9789606232237",
+      "publishedYear": 1965,
+      "coverUrl": "https://covers.openlibrary.org/b/id/11481354-M.jpg",
+      "openLibraryKey": "/works/OL893414W",
+      "description": null,
+      "genre": "SciFi",
+      "price": 19.99,
+      "stock": 8,
+      "createdAtUtc": "2026-12-09T10:00:00Z",
+      "updatedAtUtc": "2026-12-09T10:00:00Z"
+    },
+    {
+      "id": "<guid>",
+      "title": "Sapiens",
+      "author": "Yuval Noah Harari",
+      "isbn": "9789734668465",
+      "publishedYear": 2011,
+      "coverUrl": "https://covers.openlibrary.org/b/id/8634250-M.jpg",
+      "openLibraryKey": "/works/OL17075811W",
+      "description": null,
+      "genre": "NonFiction",
+      "price": 24.99,
+      "stock": 7,
+      "createdAtUtc": "2026-12-09T10:00:00Z",
+      "updatedAtUtc": "2026-12-09T10:00:00Z"
+    }
+  ],
+  "page": 1,
+  "pageSize": 3,
+  "totalCount": 8
+}

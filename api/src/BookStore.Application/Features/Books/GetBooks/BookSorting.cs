@@ -8,7 +8,8 @@ namespace BookStore.Application.Features.Books.GetBooks;
 /// </summary>
 public static class BookSorting
 {
-    private const string Descending = "desc";
+    public const string Ascending = "asc";
+    public const string Descending = "desc";
 
     private static readonly Dictionary<string, Func<IQueryable<Book>, bool, IOrderedQueryable<Book>>> SortsByField =
         new(StringComparer.OrdinalIgnoreCase)
@@ -23,6 +24,8 @@ public static class BookSorting
         };
 
     public static IReadOnlyCollection<string> SortableFields => SortsByField.Keys;
+
+    public static IReadOnlyList<string> Directions { get; } = [Ascending, Descending];
 
     public static IOrderedQueryable<Book> SortBy(this IQueryable<Book> books, string? sortBy, string? sortDirection)
     {

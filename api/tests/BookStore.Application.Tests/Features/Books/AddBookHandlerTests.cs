@@ -14,17 +14,19 @@ public sealed class AddBookHandlerTests : IDisposable
     [Fact]
     public async Task AddBook_PersistsOpenLibraryAndStoreFields()
     {
-        var command = new AddBookCommand(
-            OpenLibraryKey: "/works/OL893414W",
-            Title: "Dune",
-            Author: "Frank Herbert",
-            Isbn: "9780441013593",
-            PublishedYear: 1965,
-            CoverUrl: "https://covers.openlibrary.org/b/id/11481354-M.jpg",
-            Genre: Genre.SciFi,
-            Price: 19.99m,
-            Stock: 5,
-            Description: "Signed copy");
+        var command = new AddBookCommand
+        {
+            OpenLibraryKey = "/works/OL893414W",
+            Title = "Dune",
+            Author = "Frank Herbert",
+            Isbn = "9780441013593",
+            PublishedYear = 1965,
+            CoverUrl = "https://covers.openlibrary.org/b/id/11481354-M.jpg",
+            Genre = Genre.SciFi,
+            Price = 19.99m,
+            Stock = 5,
+            Description = "Signed copy",
+        };
 
         var returned = await SendAsync(command);
 
@@ -85,15 +87,15 @@ public sealed class AddBookHandlerTests : IDisposable
 
     public void Dispose() => _database.Dispose();
 
-    private static AddBookCommand Command(string openLibraryKey, string? isbn) => new(
-        openLibraryKey,
-        Title: "Test Book",
-        Author: "Test Author",
-        isbn,
-        PublishedYear: 2000,
-        CoverUrl: null,
-        Genre: Genre.Fiction,
-        Price: 10m);
+    private static AddBookCommand Command(string openLibraryKey, string? isbn) => new()
+    {
+        OpenLibraryKey = openLibraryKey,
+        Title = "Test Book",
+        Author = "Test Author",
+        Isbn = isbn,
+        Genre = Genre.Fiction,
+        Price = 10m,
+    };
 
     private async Task<BookDto> SendAsync(AddBookCommand command)
     {

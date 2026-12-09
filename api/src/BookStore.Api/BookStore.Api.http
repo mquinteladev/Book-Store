@@ -16,6 +16,10 @@ Accept: application/json
 GET {{BookStore.Api_HostAddress}}/api/books?page=2&pageSize=3
 Accept: application/json
 
+### Unknown genre, sort field or direction: 400 with a field error for each
+GET {{BookStore.Api_HostAddress}}/api/books?genre=999&sortBy=foo&sortDirection=down
+Accept: application/json
+
 ### Books per genre: every genre, including those with 0 books
 GET {{BookStore.Api_HostAddress}}/api/books/genres
 Accept: application/json
@@ -55,6 +59,30 @@ Content-Type: application/json
   "title": "Harry Potter and the Philosopher's Stone",
   "author": "J. K. Rowling",
   "genre": "Fantasy",
+  "price": 12.99
+}
+
+### Invalid fields: 400 with camelCase field errors (openLibraryKey, price)
+POST {{BookStore.Api_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "openLibraryKey": "OL82563W",
+  "title": "Harry Potter and the Philosopher's Stone",
+  "author": "J. K. Rowling",
+  "genre": "Fantasy",
+  "price": 0
+}
+
+### Genre as a number: 400 (only names are accepted)
+POST {{BookStore.Api_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "openLibraryKey": "/works/OL82563W",
+  "title": "Harry Potter and the Philosopher's Stone",
+  "author": "J. K. Rowling",
+  "genre": 2,
   "price": 12.99
 }
 
