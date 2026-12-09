@@ -26,6 +26,14 @@ public sealed class SearchCatalogValidatorTests
     }
 
     [Theory]
+    [InlineData("dune\r\n[12:00:00 ERR] forged log line")]
+    [InlineData("dune\u0000")]
+    public void SearchCatalog_WithLineBreaksOrOtherControlCharacters_IsRejected(string q)
+    {
+        _validator.TestValidate(new SearchCatalogQuery(q)).ShouldHaveValidationErrorFor(x => x.Q);
+    }
+
+    [Theory]
     [InlineData("du")]
     [InlineData("9780441013593")]
     public void SearchCatalog_WithTitleAuthorOrIsbn_IsAccepted(string q)

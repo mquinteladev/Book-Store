@@ -12,5 +12,10 @@ public sealed class SearchCatalogValidator : AbstractValidator<SearchCatalogQuer
         RuleFor(x => x.Q)
             .Must(q => q?.Trim().Length is >= MinQueryLength and <= MaxQueryLength)
             .WithMessage($"Search for {MinQueryLength} to {MaxQueryLength} characters.");
+
+        // The query is logged, so a line break in it could forge a log line.
+        RuleFor(x => x.Q)
+            .Must(q => q is null || !q.Any(char.IsControl))
+            .WithMessage("Search text can't contain line breaks or other control characters.");
     }
 }
