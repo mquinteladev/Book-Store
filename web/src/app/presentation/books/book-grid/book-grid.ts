@@ -11,7 +11,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { map } from 'rxjs';
-import { bookCountText } from '@presentation/books/book-count';
+import { bookCountText, emptyGenreText } from '@presentation/books/book-count';
 
 /** The columns the API can sort by, as the table names them. */
 const SORT_FIELDS: readonly SortField[] = [
@@ -76,10 +76,15 @@ export class BookGrid {
     const error = this.store.error();
     return error ? errorText(error) : '';
   });
+  /** The empty state's text with a genre selected; `null` for "All genres". */
+  protected readonly emptyGenreMessage = computed(() => {
+    const genre = this.store.genre();
+    return genre ? emptyGenreText(genre) : null;
+  });
   protected readonly announcement = computed(() => {
     switch (this.store.status()) {
       case 'loaded':
-        return bookCountText(this.store.totalCount());
+        return bookCountText(this.store.totalCount(), this.store.genre());
       case 'error':
         return this.errorMessage();
       default:

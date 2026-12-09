@@ -7,7 +7,16 @@
     />
   }
   @case ('empty') {
-    <app-error-message variant="empty" message="No books in the store yet." />
+    @if (emptyGenreMessage(); as message) {
+      <app-error-message
+        variant="empty"
+        [message]="message"
+        actionLabel="Show all genres"
+        (action)="store.selectGenre(null)"
+      />
+    } @else {
+      <app-error-message variant="empty" message="No books in the store yet." />
+    }
   }
   @default {
     <p-table

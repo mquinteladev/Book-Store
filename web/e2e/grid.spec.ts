@@ -25,31 +25,28 @@ test('pages through the books on the server', async ({ page, api }) => {
 
 test('sorts titles without regard to case and prices as numbers', async ({ page, api }) => {
   const id = uniqueTerm();
-  await api.addTitled(`aardvark ${id}`, { price: 5 });
-  await api.addTitled(`Zebra ${id}`, { price: 9999 });
+  await api.addTitled(`aardvark ${id}`, { genre: 'Biography', price: 5 });
+  await api.addTitled(`Zebra ${id}`, { genre: 'Biography', price: 9999 });
 
   await page.goto('/');
-  await expect(columnCells(page, COLUMN.title).first()).toBeVisible();
-  // Every book on one page, so both new titles are in view (other books may sit between them).
-  await page.getByRole('combobox', { name: 'Rows per page' }).click();
-  await page.getByRole('option', { name: '50' }).click();
+  // Their genre only, so both are on the first page (the database is shared; other books may sit between them).
+  await page.getByRole('combobox', { name: 'Genre' }).click();
+  await page.getByRole('option', { name: /^Biography \(\d+\)$/ }).click();
 
   const titles = columnCells(page, COLUMN.title);
   await expect(titles.filter({ hasText: id })).toHaveCount(2);
-  // The seeded books are listed too.
-  await expect(titles.getByText('Dune', { exact: true })).toHaveCount(1);
+  // The seeded Biography book is listed too.
+  await expect(titles.getByText('Steve Jobs', { exact: true })).toHaveCount(1);
   const shown = await titles.allInnerTexts();
   const aardvark = shown.findIndex((title) => title.startsWith(`aardvark ${id}`));
   const zebra = shown.findIndex((title) => title.startsWith(`Zebra ${id}`));
   expect(aardvark).toBeGreaterThanOrEqual(0);
   expect(aardvark).toBeLessThan(zebra);
 
-  await page.getByRole('columnheader', { name: 'Price' }).click();
-  await page.getByRole('columnheader', { name: 'Price' }).click();
-  await expect(page.getByRole('columnheader', { name: 'Price' })).toHaveAttribute(
-    'aria-sort',
-    'descending',
-  );
+  const price = page.getByRole('columnheader', { name: 'Price' });
+  await price.click();
+  await price.click();
+  await expect(price).toHaveAttribute('aria-sort', 'descending');
   await expect(columnCells(page, COLUMN.price).first()).toHaveText('$9,999.00');
   const prices = (await columnCells(page, COLUMN.price).allInnerTexts()).map((text) =>
     Number(text.replace(/[$,]/g, '')),

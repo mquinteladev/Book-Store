@@ -1,5 +1,24 @@
 <header class="border-b border-surface-200">
   <div class="page-frame flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between">
     <h1 class="text-2xl font-semibold">Book Store</h1>
+    <div class="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
+      <label id="genre-filter-label" for="genre-filter" class="font-medium">Genre</label>
+      <p-select
+        inputId="genre-filter"
+        ariaLabelledBy="genre-filter-label"
+        class="w-full md:w-56"
+        [options]="options()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="bookList.genre()"
+        (ngModelChange)="bookList.selectGenre($event)"
+      >
+        @if (countsFailed()) {
+          <ng-template #footer>
+            <p class="px-3 py-2 text-sm text-surface-600">Counts unavailable right now.</p>
+          </ng-template>
+        }
+      </p-select>
+    </div>
   </div>
 </header>

@@ -150,4 +150,28 @@ describe('BookListStore', () => {
     expect(store.status()).toBe('loading');
     expect(store.books()).toEqual(books);
   });
+
+  it('filters by genre from page 1', () => {
+    const { store, fake } = setUp();
+    store.changePage(3);
+    TestBed.tick();
+
+    store.selectGenre('SciFi');
+    TestBed.tick();
+
+    expect(fake.lastQuery()).toMatchObject({ genre: 'SciFi', page: 1 });
+    expect(store.genre()).toBe('SciFi');
+  });
+
+  it('asks for every genre again after "All genres"', () => {
+    const { store, fake } = setUp();
+    store.selectGenre('SciFi');
+    TestBed.tick();
+
+    store.selectGenre(null);
+    TestBed.tick();
+
+    expect(fake.lastQuery()?.genre).toBeNull();
+    expect(store.genre()).toBeNull();
+  });
 });

@@ -12,6 +12,8 @@ export class Footer {
 
   /** Only for a loaded list: while loading or after an error there is no count to trust. */
   protected readonly count = computed(() =>
-    this.store.status() === 'loaded' ? bookCountText(this.store.totalCount()) : null,
+    this.store.status() === 'loaded'
+      ? bookCountText(this.store.totalCount(), this.store.genre())
+      : null,
   );
 }

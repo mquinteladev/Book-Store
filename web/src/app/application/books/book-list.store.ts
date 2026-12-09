@@ -4,6 +4,7 @@ import { LoadStatus } from '@application/common/load-status';
 import { Book } from '@domain/books/book';
 import { BookQuery, DEFAULT_BOOK_QUERY, SortDirection, SortField } from '@domain/books/book-query';
 import { BookRepository } from '@domain/books/book-repository';
+import { Genre } from '@domain/books/genre';
 import { AppError } from '@domain/common/app-error';
 import { Page } from '@domain/common/page';
 import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
@@ -37,6 +38,7 @@ export class BookListStore {
   private readonly _error = signal<AppError | null>(null);
 
   readonly query = this._query.asReadonly();
+  readonly genre = computed(() => this._query().genre);
   readonly books = this._books.asReadonly();
   readonly totalCount = this._totalCount.asReadonly();
   readonly status = this._status.asReadonly();
@@ -50,6 +52,11 @@ export class BookListStore {
         takeUntilDestroyed(),
       )
       .subscribe((result) => this.apply(result));
+  }
+
+  /** Shows one genre, or all with `null`. Back to page 1: the filtered list may be shorter. */
+  selectGenre(genre: Genre | null): void {
+    this._query.update((query) => ({ ...query, genre, page: 1 }));
   }
 
   changePage(page: number): void {

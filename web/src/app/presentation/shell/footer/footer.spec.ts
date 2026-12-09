@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { BookListStore } from '@application/books/book-list.store';
 import { BookRepository } from '@domain/books/book-repository';
 import { someBooks } from '@testing/book-builder';
 import { FakeBookRepository } from '@testing/fake-book-repository';
@@ -17,6 +19,22 @@ describe('Footer', () => {
     [12, '12 books'],
   ])('shows the count of %i loaded book(s) as "%s"', async (count, text) => {
     const footerCount = await renderFooter(new FakeBookRepository(someBooks(count)));
+
+    expect(footerCount()).toBe(text);
+  });
+
+  it.each([
+    [1, '1 SciFi book'],
+    [3, '3 SciFi books'],
+  ])('names the selected genre: %i book(s) as "%s"', async (count, text) => {
+    const fake = new FakeBookRepository([
+      ...someBooks(count, (book) => book.withGenre('SciFi')),
+      ...someBooks(2, (book) => book.withGenre('History')),
+    ]);
+    const footerCount = await renderFooter(fake);
+
+    TestBed.inject(BookListStore).selectGenre('SciFi');
+    TestBed.tick();
 
     expect(footerCount()).toBe(text);
   });

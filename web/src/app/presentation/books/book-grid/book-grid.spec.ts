@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { BookListStore } from '@application/books/book-list.store';
 import { BookRepository } from '@domain/books/book-repository';
 import { AppError } from '@domain/common/app-error';
 import { aBook, someBooks } from '@testing/book-builder';
@@ -156,5 +158,21 @@ describe('BookGrid', () => {
     expect(fake.calls('list')).toHaveLength(2);
     expect(bookRows()).toHaveLength(3);
     expect(liveRegion()?.textContent?.trim()).toBe('3 books');
+  });
+
+  it('shows the empty-genre state, and "Show all genres" lists every book again', async () => {
+    const fake = new FakeBookRepository(someBooks(3, (book) => book.withGenre('SciFi')));
+    const { fixture, liveRegion } = await renderGrid(fake);
+    TestBed.inject(BookListStore).selectGenre('Mystery');
+    await fixture.whenStable();
+
+    expect(screen.getByText('No Mystery books yet.')).toBeTruthy();
+    expect(liveRegion()?.textContent?.trim()).toBe('No Mystery books');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show all genres' }));
+    await fixture.whenStable();
+
+    expect(fake.lastQuery()?.genre).toBeNull();
+    expect(bookRows()).toHaveLength(3);
   });
 });
