@@ -1,0 +1,128 @@
+<p-dialog
+  [header]="title()"
+  [visible]="true"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!saving()"
+  [closeOnEscape]="!saving()"
+  [styleClass]="dialogClass"
+  closeAriaLabel="Close"
+  (visibleChange)="close()"
+>
+  @if (step() === 2 && selected(); as result) {
+    <app-store-details-form [book]="result" (submitted)="save()" />
+    @if (duplicate(); as message) {
+      <div #duplicateMessage class="mt-4">
+        <app-error-message [message]="message" actionLabel="Back to search" (action)="back()" />
+      </div>
+    }
+  } @else {
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-1">
+        <label for="catalog-search" class="font-medium">Search Open Library</label>
+        <p-iconfield>
+          <p-inputicon class="pi pi-search" />
+          <!-- type="text", not "search": there Esc would clear the box and close the dialog. -->
+          <input
+            id="catalog-search"
+            pInputText
+            type="text"
+            class="w-full"
+            autocomplete="off"
+            autofocus
+            aria-describedby="catalog-search-hint"
+            [attr.maxlength]="maxSearchLength"
+            [value]="term()"
+            (input)="onTermInput($event)"
+            (keydown.enter)="search.searchNow()"
+          />
+        </p-iconfield>
+        <small id="catalog-search-hint" class="text-sm text-surface-600">
+          Title, author or ISBN. At least {{ minSearchLength }} characters.
+        </small>
+      </div>
+
+      @switch (search.status()) {
+        @case ('results') {
+          <div class="flex flex-col gap-2">
+            <p-listbox
+              class="w-full [&_.p-listbox-option.p-disabled]:opacity-100"
+              ariaLabel="Search results"
+              optionLabel="label"
+              optionDisabled="alreadyInStore"
+              dataKey="openLibraryKey"
+              scrollHeight="22rem"
+              [options]="options()"
+              [ngModel]="selected()"
+              (ngModelChange)="selected.set($event)"
+            >
+              <ng-template #item let-result>
+                <!-- The spaces between the texts are kept, so the visible text reads like the option's name (axe). -->
+                <div class="flex w-full items-center gap-3" ngPreserveWhitespaces>
+                  <app-cover-image
+                    class="shrink-0"
+                    [src]="result.coverUrl"
+                    width="32"
+                    height="48"
+                  />
+                  <div class="flex min-w-0 flex-1 flex-col">
+                    <span class="line-clamp-2 font-medium">{{ result.title }}</span>
+                    <span class="text-sm">{{ result.author }}</span>
+                    <span class="text-sm">{{ result.publishedYear ?? 'Year unknown' }}</span>
+                  </div>
+                  @if (result.alreadyInStore) {
+                    <p-tag severity="secondary" value="In store" />
+                  }
+                </div>
+              </ng-template>
+            </p-listbox>
+            @if (moreText(); as text) {
+              <p class="text-sm text-surface-600">{{ text }}</p>
+            }
+          </div>
+        }
+        @case ('empty') {
+          <app-error-message variant="empty" [message]="emptyText()" />
+        }
+        @case ('failed') {
+          <app-error-message
+            class="block whitespace-pre-line"
+            [message]="failedText()"
+            (action)="search.retry()"
+          />
+        }
+        @case ('idle') {}
+        @default {
+          <div class="flex flex-col gap-3" aria-hidden="true">
+            @for (row of skeletonRows; track row) {
+              <div class="flex items-center gap-3">
+                <p-skeleton width="32px" height="48px" />
+                <div class="flex flex-1 flex-col gap-2">
+                  <p-skeleton />
+                  <p-skeleton width="60%" />
+                </div>
+              </div>
+            }
+          </div>
+          @if (search.status() === 'slow') {
+            <p class="text-sm text-surface-600">{{ slowText }}</p>
+          }
+        }
+      }
+    </div>
+  }
+
+  <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+
+  <ng-template #footer>
+    @if (step() === 2) {
+      <p-button label="Back" severity="secondary" [disabled]="saving()" (onClick)="back()" />
+      <p-button label="Cancel" [text]="true" [disabled]="saving()" (onClick)="close()" />
+      <p-button label="Save" [loading]="saving()" (onClick)="save()" />
+    } @else {
+      <p-button label="Cancel" [text]="true" (onClick)="close()" />
+      <p-button label="Next" [disabled]="!selected()" (onClick)="next()" />
+    }
+  </ng-template>
+</p-dialog>

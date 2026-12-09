@@ -1,5 +1,12 @@
 import { Genre } from '@domain/books/genre';
 
+const counts = new Intl.NumberFormat('en-US');
+
+/** A count with thousands separators: "1,243". */
+export function formatCount(count: number): string {
+  return counts.format(count);
+}
+
 /**
  * "No books", "1 book", "{n} books", or with a genre "1 SciFi book", "{n} SciFi books": the footer count and the
  * grid's screen-reader announcement.

@@ -15,7 +15,12 @@
         (action)="store.selectGenre(null)"
       />
     } @else {
-      <app-error-message variant="empty" message="No books in the store yet." />
+      <app-error-message
+        variant="empty"
+        message="No books in the store yet."
+        actionLabel="Add book"
+        (action)="addBook.emit()"
+      />
     }
   }
   @default {

@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BookListStore } from '@application/books/book-list.store';
 import { SortField } from '@domain/books/book-query';
@@ -29,7 +29,8 @@ const SKELETON_ROWS = 10;
 /**
  * The store's books: a lazy `p-table` whose page, size and sort live in `BookListStore`, so paging and
  * sorting run on the server. Shows skeleton rows on the first load, an overlay on later loads, and the shared
- * empty / error block. A hidden live region tells screen readers what each load found.
+ * empty / error block. A hidden live region tells screen readers what each load found. The empty store's
+ * "Add book" asks Body to open the add dialog.
  */
 @Component({
   selector: 'app-book-grid',
@@ -38,6 +39,8 @@ const SKELETON_ROWS = 10;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookGrid {
+  readonly addBook = output<void>();
+
   protected readonly store = inject(BookListStore);
 
   protected readonly pageSizes = [10, 20, 50];

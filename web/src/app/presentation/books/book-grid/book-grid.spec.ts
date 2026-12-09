@@ -15,12 +15,14 @@ const UNEXPECTED: AppError = {
 };
 
 async function renderGrid(fake: FakeBookRepository) {
+  const addBook = vi.fn();
   const view = await render(BookGrid, {
     providers: [{ provide: BookRepository, useValue: fake }],
+    on: { addBook },
   });
   await view.fixture.whenStable();
   const liveRegion = () => view.container.querySelector('[aria-live="polite"]');
-  return { ...view, liveRegion };
+  return { ...view, liveRegion, addBook };
 }
 
 /** The paginator's report, "{first}–{last} of {total}": the paginator has no landmark role of its own. */
@@ -132,12 +134,15 @@ describe('BookGrid', () => {
     expect(screen.getByText(PAGE_REPORT)).toBeTruthy();
   });
 
-  it('shows the empty state when the store has no books', async () => {
-    const { liveRegion } = await renderGrid(new FakeBookRepository());
+  it('shows the empty state when the store has no books, with Add book', async () => {
+    const { liveRegion, addBook } = await renderGrid(new FakeBookRepository());
 
     expect(screen.getByText('No books in the store yet.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(liveRegion()?.textContent?.trim()).toBe('No books');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add book' }));
+    expect(addBook).toHaveBeenCalledTimes(1);
   });
 
   it('shows the error with Try again, which loads the list again', async () => {
