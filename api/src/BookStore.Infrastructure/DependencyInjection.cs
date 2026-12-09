@@ -1,0 +1,33 @@
+using BookStore.Infrastructure.Persistence;
+using BookStore.Infrastructure.Persistence.Interceptors;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace BookStore.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        var connectionString = configuration.GetConnectionString("BookStore")
+            ?? throw new InvalidOperationException("Connection string 'BookStore' is missing.");
+        connectionString = SqliteConnectionStrings.ResolveRelativePath(connectionString, environment.ContentRootPath);
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<AuditTimestampsInterceptor>();
+
+        services.AddDbContext<BookStoreDbContext>((serviceProvider, options) => options
+            .UseSqlite(connectionString)
+            .AddInterceptors(serviceProvider.GetRequiredService<AuditTimestampsInterceptor>()));
+
+        services.AddHostedService<DatabaseInitializer>();
+
+        return services;
+    }
+}
