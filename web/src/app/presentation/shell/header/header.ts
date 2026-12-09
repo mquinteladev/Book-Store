@@ -35,4 +35,11 @@ export class Header {
       }),
     ];
   });
+
+  /** Counts that failed (the API was down at start) get another try each time the filter opens. */
+  protected retryFailedCounts(): void {
+    if (this.countsFailed()) {
+      this.genreCounts.refresh();
+    }
+  }
 }

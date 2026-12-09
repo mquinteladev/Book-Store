@@ -12,6 +12,7 @@
         optionValue="value"
         [ngModel]="bookList.genre()"
         (ngModelChange)="bookList.selectGenre($event)"
+        (onShow)="retryFailedCounts()"
       >
         @if (countsFailed()) {
           <ng-template #footer>
