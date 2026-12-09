@@ -49,6 +49,29 @@ public sealed class AuditTimestampsInterceptorTests : IDisposable
         saved.UpdatedAtUtc.ShouldBe(updatedAt);
     }
 
+    [Fact]
+    public async Task Update_WithoutChanges_KeepsUpdatedAt()
+    {
+        var createdAt = _database.Clock.GetUtcNow().UtcDateTime;
+        var book = TestBooks.Create();
+        await using (var context = _database.CreateContext())
+        {
+            context.Books.Add(book);
+            await context.SaveChangesAsync();
+        }
+
+        _database.Clock.Advance(TimeSpan.FromHours(1));
+        await using (var context = _database.CreateContext())
+        {
+            var loaded = await context.Books.SingleAsync(b => b.Id == book.Id);
+            loaded.UpdateStoreDetails(loaded.Genre, loaded.Price, loaded.Stock, loaded.Description);
+            await context.SaveChangesAsync();
+        }
+
+        var saved = await LoadAsync(book.Id);
+        saved.UpdatedAtUtc.ShouldBe(createdAt);
+    }
+
     public void Dispose() => _database.Dispose();
 
     private async Task<Book> LoadAsync(Guid id)

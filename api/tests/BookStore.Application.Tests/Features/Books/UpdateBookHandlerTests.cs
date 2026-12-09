@@ -52,6 +52,17 @@ public sealed class UpdateBookHandlerTests : IDisposable
         record.GetStructuredStateValue("@Changes").ShouldBe("""["[Price, FieldChange { From = 19.99, To = 17.50 }]"]""");
     }
 
+    [Fact]
+    public async Task UpdateBook_WithSameValues_LogsNothing()
+    {
+        var book = new BookBuilder().WithGenre(Genre.Fiction).WithPrice(19.99m).WithStock(5).Build();
+        await _database.AddAsync(book);
+
+        await SendAsync(new UpdateBookCommand(book.Id, Genre.Fiction, Price: 19.99m, Stock: 5, Description: null));
+
+        _logger.Collector.Count.ShouldBe(0);
+    }
+
     public void Dispose() => _database.Dispose();
 
     private async Task<BookDto> SendAsync(UpdateBookCommand command)
