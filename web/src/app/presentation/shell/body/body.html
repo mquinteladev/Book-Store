@@ -1,1 +1,8 @@
-<main class="page-frame py-6"></main>
+<main class="page-frame flex flex-col gap-4 py-6">
+  <!-- tabindex="-1": where focus goes when the button that opened a dialog is gone. -->
+  <h2 class="text-xl font-semibold outline-none" tabindex="-1">Books</h2>
+  <!-- The table is the heaviest part of the app: its own chunk keeps the first download within budget. -->
+  @defer (on immediate) {
+    <app-book-grid />
+  }
+</main>

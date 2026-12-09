@@ -72,7 +72,20 @@ export class Api {
   async addFromStub(term: string, details: StoreDetails = {}, index = 0): Promise<BookDto> {
     const result = stubResults(term)[index];
     if (!result) throw new Error(`The stub returns no book ${index} for "${term}".`);
+    return this.addBook(result, details);
+  }
 
+  /** Adds a book from a fresh stub term under `title`, for tests that need a title that sorts in a known place. */
+  async addTitled(title: string, details: StoreDetails = {}): Promise<BookDto> {
+    const [result] = stubResults(uniqueTerm());
+    return this.addBook({ ...result, title }, details);
+  }
+
+  /** POSTs a catalog result plus store details (defaults: Fiction, 9.99, 1 copy, no description); expects 201. */
+  private async addBook(
+    result: Omit<CatalogResultDto, 'alreadyInStore'>,
+    details: StoreDetails,
+  ): Promise<BookDto> {
     const body: AddBookRequestDto = {
       ...result,
       genre: details.genre ?? 'Fiction',

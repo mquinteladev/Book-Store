@@ -1,0 +1,100 @@
+@switch (view()) {
+  @case ('error') {
+    <app-error-message
+      class="block whitespace-pre-line"
+      [message]="errorMessage()"
+      (action)="store.reload()"
+    />
+  }
+  @case ('empty') {
+    <app-error-message variant="empty" message="No books in the store yet." />
+  }
+  @default {
+    <p-table
+      [value]="store.books()"
+      dataKey="id"
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [loading]="reloading()"
+      [paginator]="!firstLoad()"
+      [first]="first()"
+      [rows]="store.query().pageSize"
+      [totalRecords]="store.totalCount()"
+      [rowsPerPageOptions]="wide() ? pageSizes : undefined"
+      [pageLinks]="wide() ? 5 : 3"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first}–{last} of {totalRecords}"
+      [sortField]="store.query().sortBy"
+      [sortOrder]="sortOrder()"
+      tableStyleClass="w-full [&_:is(th,td)]:p-2 md:[&_:is(th,td)]:px-4 md:[&_:is(th,td)]:py-3"
+      (onLazyLoad)="onLazyLoad($event)"
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col" [class]="fromSm"><span class="sr-only">Cover</span></th>
+          <th scope="col" pSortableColumn="title">Title <p-sortIcon field="title" /></th>
+          <th scope="col" pSortableColumn="author" [class]="fromMd">
+            Author <p-sortIcon field="author" />
+          </th>
+          <th scope="col" pSortableColumn="publishedYear" [class]="fromMd">
+            Year <p-sortIcon field="publishedYear" />
+          </th>
+          <th scope="col" pSortableColumn="genre" [class]="fromMd">
+            Genre <p-sortIcon field="genre" />
+          </th>
+          <th scope="col" pSortableColumn="price" class="text-right">
+            Price <p-sortIcon field="price" />
+          </th>
+          <th scope="col" pSortableColumn="stock" [class]="fromMd">
+            Stock <p-sortIcon field="stock" />
+          </th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-book>
+        <tr>
+          <td [class]="fromSm">
+            <app-cover-image [src]="book.coverUrl" width="40" height="60" />
+          </td>
+          <td>
+            <span class="font-medium">{{ book.title }}</span>
+            <span class="block text-sm text-surface-600 md:hidden">
+              {{ book.author }} · {{ book.genre }}
+            </span>
+            @if (book.stock === 0) {
+              <p-tag class="mt-1 md:hidden" severity="danger" value="Out of stock" />
+            }
+          </td>
+          <td [class]="fromMd">{{ book.author }}</td>
+          <td [class]="fromMd">{{ book.publishedYear ?? '—' }}</td>
+          <td [class]="fromMd"><p-tag severity="secondary" [value]="book.genre" /></td>
+          <td class="text-right whitespace-nowrap">{{ book.price | currency: 'USD' }}</td>
+          <td [class]="fromMd">
+            @if (book.stock === 0) {
+              <p-tag severity="danger" value="Out of stock" />
+            } @else {
+              {{ book.stock }}
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <!-- Only reached on the first load: an empty answer shows the empty state instead of the table. -->
+      <ng-template #emptymessage>
+        @for (row of skeletonRows; track row) {
+          <tr aria-hidden="true">
+            <td [class]="fromSm"><p-skeleton width="40px" height="60px" /></td>
+            <td><p-skeleton /></td>
+            <td [class]="fromMd"><p-skeleton /></td>
+            <td [class]="fromMd"><p-skeleton /></td>
+            <td [class]="fromMd"><p-skeleton /></td>
+            <td><p-skeleton /></td>
+            <td [class]="fromMd"><p-skeleton /></td>
+          </tr>
+        }
+      </ng-template>
+    </p-table>
+  }
+}
+
+<p class="sr-only" aria-live="polite">{{ announcement() }}</p>

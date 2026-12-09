@@ -3,5 +3,8 @@
     class="page-frame flex flex-wrap items-center justify-between gap-2 py-4 text-sm text-surface-600"
   >
     <a class="text-primary underline" href="https://openlibrary.org">Book data from Open Library</a>
+    @if (count(); as text) {
+      <span>{{ text }}</span>
+    }
   </div>
 </footer>
