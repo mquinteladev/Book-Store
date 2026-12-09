@@ -47,6 +47,7 @@ public sealed class AddBookValidatorTests
     [InlineData("OL45804W")]
     [InlineData("/books/OL45804M")]
     [InlineData("/works/45804")]
+    [InlineData("/works/OL45804W\n")]
     public void AddBook_WithMalformedOpenLibraryKey_IsRejected(string key)
     {
         _validator.TestValidate(ValidCommand with { OpenLibraryKey = key })

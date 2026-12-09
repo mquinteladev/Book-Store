@@ -5,7 +5,8 @@ namespace BookStore.Application.Features.Books.AddBook;
 
 public sealed class AddBookValidator : AbstractValidator<AddBookCommand>
 {
-    private const string OpenLibraryWorkKeyPattern = @"^/works/OL\d+W$";
+    // \z, not $: $ also matches before a final line break.
+    private const string OpenLibraryWorkKeyPattern = @"^/works/OL[0-9]+W\z";
 
     public AddBookValidator(TimeProvider timeProvider)
     {

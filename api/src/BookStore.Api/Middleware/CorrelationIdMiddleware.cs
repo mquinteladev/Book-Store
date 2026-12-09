@@ -32,6 +32,7 @@ internal sealed partial class CorrelationIdMiddleware(RequestDelegate next)
             ? incoming
             : Guid.NewGuid().ToString("N");
 
-    [GeneratedRegex("^[A-Za-z0-9._:-]+$")]
+    // \z, not $: $ also matches before a final line break.
+    [GeneratedRegex(@"^[A-Za-z0-9._:-]+\z")]
     private static partial Regex AllowedPattern();
 }

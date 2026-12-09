@@ -44,6 +44,7 @@ public sealed class CorrelationIdTests : IDisposable
     [Theory]
     [InlineData("id-that-is-far-too-long-0123456789-0123456789-0123456789-0123456789")]
     [InlineData("forged\nlog line")]
+    [InlineData("web-7f3c\n")]
     [InlineData("has spaces")]
     public async Task ReplacesInvalidIncomingCorrelationId(string incoming)
     {
