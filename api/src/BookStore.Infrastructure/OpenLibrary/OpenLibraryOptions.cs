@@ -9,9 +9,6 @@ public sealed class OpenLibraryOptions
     [Required, Url]
     public string BaseUrl { get; set; } = "";
 
-    [Required, Url]
-    public string CoversBaseUrl { get; set; } = "";
-
     [Required]
     public string UserAgent { get; set; } = "";
 

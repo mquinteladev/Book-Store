@@ -10,17 +10,17 @@ internal static class OpenLibraryMapper
 {
     public const string UnknownAuthor = "Unknown author";
 
-    public static CatalogSearchResult ToSearchResult(OpenLibrarySearchResponse response, string coversBaseUrl, int currentYear)
+    public static CatalogSearchResult ToSearchResult(OpenLibrarySearchResponse response, int currentYear)
     {
         var items = response.Docs
             .Where(doc => !string.IsNullOrWhiteSpace(doc.Key) && !string.IsNullOrWhiteSpace(doc.Title))
-            .Select(doc => ToCatalogResult(doc, coversBaseUrl, currentYear))
+            .Select(doc => ToCatalogResult(doc, currentYear))
             .ToList();
 
         return new CatalogSearchResult(items, response.NumFound);
     }
 
-    private static CatalogResultDto ToCatalogResult(OpenLibraryDoc doc, string coversBaseUrl, int currentYear)
+    private static CatalogResultDto ToCatalogResult(OpenLibraryDoc doc, int currentYear)
     {
         var isbn = FirstValidIsbn(doc.Isbn);
 
@@ -30,7 +30,7 @@ internal static class OpenLibraryMapper
             Truncate(JoinAuthors(doc.AuthorName), BookRules.MaxAuthorLength),
             isbn,
             ValidPublishedYear(doc.FirstPublishYear, currentYear),
-            BuildCoverUrl(coversBaseUrl, doc.CoverI, isbn));
+            BuildCoverUrl(doc.CoverI, isbn));
     }
 
     private static string JoinAuthors(IReadOnlyList<string>? authors) =>
@@ -43,9 +43,9 @@ internal static class OpenLibraryMapper
     private static int? ValidPublishedYear(int? year, int currentYear) =>
         year is not null && BookRules.IsValidPublishedYear(year.Value, currentYear) ? year : null;
 
-    private static string? BuildCoverUrl(string coversBaseUrl, int? coverId, string? isbn) =>
-        coverId is not null ? $"{coversBaseUrl}b/id/{coverId}-M.jpg"
-        : isbn is not null ? $"{coversBaseUrl}b/isbn/{isbn}-M.jpg"
+    private static string? BuildCoverUrl(int? coverId, string? isbn) =>
+        coverId is not null ? $"{BookRules.OpenLibraryCoversBaseUrl}b/id/{coverId}-M.jpg"
+        : isbn is not null ? $"{BookRules.OpenLibraryCoversBaseUrl}b/isbn/{isbn}-M.jpg"
         : null;
 
     private static string Truncate(string value, int maxLength) => value.Length <= maxLength ? value : value[..maxLength];

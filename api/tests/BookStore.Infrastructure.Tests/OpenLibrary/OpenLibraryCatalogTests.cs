@@ -29,7 +29,6 @@ public sealed class OpenLibraryCatalogTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["OpenLibrary:BaseUrl"] = "https://openlibrary.org/",
-                ["OpenLibrary:CoversBaseUrl"] = "https://covers.openlibrary.org/",
                 ["OpenLibrary:UserAgent"] = UserAgent,
                 ["OpenLibrary:SearchLimit"] = "10",
                 ["OpenLibrary:AttemptTimeoutSeconds"] = "1",

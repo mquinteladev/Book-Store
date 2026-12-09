@@ -13,6 +13,9 @@ public static class BookRules
     public const int MaxStock = 100_000;
     public const int PriceDecimals = 2;
 
+    // Fixed, not configurable: the add-book rule only accepts covers from here, so the mapper must build them from the same place.
+    public const string OpenLibraryCoversBaseUrl = "https://covers.openlibrary.org/";
+
     /// <summary>
     /// Shape check only (no checksum): 13 digits, or 9 digits followed by a digit or uppercase 'X'.
     /// </summary>

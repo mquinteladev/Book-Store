@@ -6,7 +6,6 @@ namespace BookStore.Application.Features.Books.AddBook;
 public sealed class AddBookValidator : AbstractValidator<AddBookCommand>
 {
     private const string OpenLibraryWorkKeyPattern = @"^/works/OL\d+W$";
-    private const string CoverUrlPrefix = "https://covers.openlibrary.org/";
 
     public AddBookValidator(TimeProvider timeProvider)
     {
@@ -27,8 +26,8 @@ public sealed class AddBookValidator : AbstractValidator<AddBookCommand>
             .WithMessage("'{PropertyName}' must be between 0 and next year.");
 
         RuleFor(x => x.CoverUrl)
-            .Must(url => url is null || url.StartsWith(CoverUrlPrefix, StringComparison.Ordinal))
-            .WithMessage($"'{{PropertyName}}' must start with {CoverUrlPrefix}");
+            .Must(url => url is null || url.StartsWith(BookRules.OpenLibraryCoversBaseUrl, StringComparison.Ordinal))
+            .WithMessage($"'{{PropertyName}}' must start with {BookRules.OpenLibraryCoversBaseUrl}");
 
         RuleFor(x => x.Genre).IsInEnum();
         RuleFor(x => x.Price).ValidPrice();

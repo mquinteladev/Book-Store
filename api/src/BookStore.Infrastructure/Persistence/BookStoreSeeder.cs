@@ -42,7 +42,7 @@ internal static class BookStoreSeeder
             author,
             isbn,
             publishedYear,
-            coverUrl: $"https://covers.openlibrary.org/b/id/{coverId}-M.jpg",
+            coverUrl: $"{BookRules.OpenLibraryCoversBaseUrl}b/id/{coverId}-M.jpg",
             genre,
             price,
             stock,

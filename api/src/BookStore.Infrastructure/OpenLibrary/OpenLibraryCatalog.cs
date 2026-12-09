@@ -43,7 +43,7 @@ internal sealed class OpenLibraryCatalog(
 
             var body = await response.Content.ReadFromJsonAsync<OpenLibrarySearchResponse>(JsonOptions, deadline.Token)
                 ?? throw new JsonException("The response body is empty.");
-            var result = OpenLibraryMapper.ToSearchResult(body, settings.CoversBaseUrl, timeProvider.GetUtcNow().Year);
+            var result = OpenLibraryMapper.ToSearchResult(body, timeProvider.GetUtcNow().Year);
 
             logger.LogInformation(
                 "Open Library search for {Query} returned {ResultCount} results ({StatusCode}) in {ElapsedMs} ms",
