@@ -2,6 +2,8 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
+import { provideInfrastructure } from '@infrastructure/provide-infrastructure';
+import { environment } from '../environments/environment';
 
 /**
  * Aura with a darker primary: Aura's emerald-500 with white text is 2.54:1 and fails WCAG 1.4.3 / 1.4.11.
@@ -27,6 +29,7 @@ const BookStorePreset = definePreset(Aura, {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideInfrastructure(environment.apiBaseUrl),
     providePrimeNG({
       theme: {
         preset: BookStorePreset,
