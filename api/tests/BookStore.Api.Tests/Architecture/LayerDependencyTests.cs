@@ -10,10 +10,9 @@ public sealed class LayerDependencyTests
     private static readonly Assembly Domain = typeof(Book).Assembly;
     private static readonly Assembly Application = typeof(AddBookCommand).Assembly;
 
+    // Application -> Infrastructure or Api is not listed: those references would be circular and fail the build.
     private static readonly string[] ForbiddenInApplication =
     [
-        "BookStore.Infrastructure",
-        "BookStore.Api",
         "Microsoft.AspNetCore",
         "Microsoft.EntityFrameworkCore.Relational",
         "Microsoft.EntityFrameworkCore.Sqlite",
@@ -23,8 +22,10 @@ public sealed class LayerDependencyTests
     [Fact]
     public void Domain_HasNoPackageDependencies()
     {
+        // Only assemblies that ship with .NET itself; a NuGet package named System.Something would still be caught.
+        var runtimeFolder = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         var packages = ReferencedAssemblyNames(Domain)
-            .Where(name => !name.StartsWith("System", StringComparison.Ordinal) && name != "netstandard");
+            .Where(name => !File.Exists(Path.Combine(runtimeFolder, name + ".dll")));
 
         packages.ShouldBeEmpty();
     }
