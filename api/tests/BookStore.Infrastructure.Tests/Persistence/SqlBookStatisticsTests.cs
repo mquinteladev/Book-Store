@@ -14,9 +14,9 @@ public sealed class SqlBookStatisticsTests : IDisposable
         await using (var context = _database.CreateContext())
         {
             context.Books.AddRange(
-                TestBooks.Create("/works/OL1W", genre: Genre.SciFi),
-                TestBooks.Create("/works/OL2W", genre: Genre.SciFi),
-                TestBooks.Create("/works/OL3W", genre: Genre.History));
+                new BookBuilder().WithOpenLibraryKey("/works/OL1W").WithGenre(Genre.SciFi).Build(),
+                new BookBuilder().WithOpenLibraryKey("/works/OL2W").WithGenre(Genre.SciFi).Build(),
+                new BookBuilder().WithOpenLibraryKey("/works/OL3W").WithGenre(Genre.History).Build());
             await context.SaveChangesAsync();
         }
 

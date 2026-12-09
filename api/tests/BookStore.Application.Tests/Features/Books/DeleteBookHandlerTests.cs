@@ -1,6 +1,5 @@
 using BookStore.Application.Common.Exceptions;
 using BookStore.Application.Features.Books.DeleteBook;
-using BookStore.Application.Tests.TestSupport;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -8,7 +7,7 @@ namespace BookStore.Application.Tests.Features.Books;
 
 public sealed class DeleteBookHandlerTests : IDisposable
 {
-    private readonly TestDatabase _database = new();
+    private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
     public async Task DeleteBook_RemovesBook()

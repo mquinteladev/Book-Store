@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BookStore.Infrastructure.Tests" />
+    <InternalsVisibleTo Include="BookStore.Application.Tests" />
   </ItemGroup>
 
 </Project>

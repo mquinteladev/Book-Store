@@ -1,12 +1,11 @@
 using BookStore.Application.Common.Exceptions;
 using BookStore.Application.Features.Books.GetBookById;
-using BookStore.Application.Tests.TestSupport;
 
 namespace BookStore.Application.Tests.Features.Books;
 
 public sealed class GetBookByIdHandlerTests : IDisposable
 {
-    private readonly TestDatabase _database = new();
+    private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
     public async Task GetBookById_WhenMissing_ThrowsNotFound()

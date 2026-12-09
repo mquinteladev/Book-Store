@@ -15,6 +15,11 @@
   <ItemGroup>
     <Using Include="Shouldly" />
     <Using Include="Xunit" />
+    <Using Include="BookStore.Tests.Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\**\*.cs" LinkBase="Shared" />
   </ItemGroup>
 
   <ItemGroup>

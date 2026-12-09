@@ -13,13 +13,13 @@ public sealed class BookStoreDbContextTests : IDisposable
     {
         await using (var context = _database.CreateContext())
         {
-            context.Books.Add(TestBooks.Create(openLibraryKey: "/works/OL1W"));
+            context.Books.Add(new BookBuilder().WithOpenLibraryKey("/works/OL1W").Build());
             await context.SaveChangesAsync();
         }
 
         // A separate context, like a second request that passed the duplicate check at the same time.
         await using var raceContext = _database.CreateContext();
-        raceContext.Books.Add(TestBooks.Create(openLibraryKey: "/works/OL1W"));
+        raceContext.Books.Add(new BookBuilder().WithOpenLibraryKey("/works/OL1W").Build());
 
         await Should.ThrowAsync<DuplicateBookException>(() => raceContext.SaveChangesAsync());
     }
@@ -28,7 +28,7 @@ public sealed class BookStoreDbContextTests : IDisposable
     public async Task SaveChanges_OnOtherConstraint_DoesNotTranslate()
     {
         await using var context = _database.CreateContext();
-        var book = TestBooks.Create();
+        var book = new BookBuilder().Build();
         context.Books.Add(book);
 
         // Breaks the NOT NULL constraint on Title, which only a bug could do.

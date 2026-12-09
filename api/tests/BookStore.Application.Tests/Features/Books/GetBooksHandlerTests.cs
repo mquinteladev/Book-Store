@@ -1,14 +1,13 @@
 using BookStore.Application.Common.Paging;
 using BookStore.Application.Features.Books;
 using BookStore.Application.Features.Books.GetBooks;
-using BookStore.Application.Tests.TestSupport;
 using BookStore.Domain.Books;
 
 namespace BookStore.Application.Tests.Features.Books;
 
 public sealed class GetBooksHandlerTests : IDisposable
 {
-    private readonly TestDatabase _database = new();
+    private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
     public async Task GetBooks_FiltersByGenre()
@@ -59,7 +58,7 @@ public sealed class GetBooksHandlerTests : IDisposable
 
         var result = await SendAsync(new GetBooksQuery(SortBy: "price", SortDirection: "desc"));
 
-        // As text, "100" < "25" < "9.99" — this order only holds if price is sorted as a number.
+        // As text, "100" < "25" < "9.99" â€” this order only holds if price is sorted as a number.
         result.Items.Select(b => b.Title).ShouldBe(["Alpha", "Charlie", "Bravo"]);
     }
 

@@ -1,7 +1,6 @@
 using BookStore.Application.Common.Exceptions;
 using BookStore.Application.Features.Books;
 using BookStore.Application.Features.Books.AddBook;
-using BookStore.Application.Tests.TestSupport;
 using BookStore.Domain.Books;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,7 +9,7 @@ namespace BookStore.Application.Tests.Features.Books;
 
 public sealed class AddBookHandlerTests : IDisposable
 {
-    private readonly TestDatabase _database = new();
+    private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
     public async Task AddBook_PersistsOpenLibraryAndStoreFields()

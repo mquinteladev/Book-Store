@@ -11,7 +11,7 @@ public sealed class AuditTimestampsInterceptorTests : IDisposable
     public async Task Insert_SetsCreatedAndUpdatedToNow()
     {
         var now = _database.Clock.GetUtcNow().UtcDateTime;
-        var book = TestBooks.Create();
+        var book = new BookBuilder().Build();
 
         await using (var context = _database.CreateContext())
         {
@@ -28,7 +28,7 @@ public sealed class AuditTimestampsInterceptorTests : IDisposable
     public async Task Update_ChangesUpdatedAtOnly_KeepsCreatedAt()
     {
         var createdAt = _database.Clock.GetUtcNow().UtcDateTime;
-        var book = TestBooks.Create();
+        var book = new BookBuilder().Build();
         await using (var context = _database.CreateContext())
         {
             context.Books.Add(book);
@@ -53,7 +53,7 @@ public sealed class AuditTimestampsInterceptorTests : IDisposable
     public async Task Update_WithoutChanges_KeepsUpdatedAt()
     {
         var createdAt = _database.Clock.GetUtcNow().UtcDateTime;
-        var book = TestBooks.Create();
+        var book = new BookBuilder().Build();
         await using (var context = _database.CreateContext())
         {
             context.Books.Add(book);

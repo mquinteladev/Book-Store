@@ -1,7 +1,6 @@
 using BookStore.Application.Common.Exceptions;
 using BookStore.Application.Features.Books;
 using BookStore.Application.Features.Books.UpdateBook;
-using BookStore.Application.Tests.TestSupport;
 using BookStore.Domain.Books;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -11,7 +10,7 @@ namespace BookStore.Application.Tests.Features.Books;
 
 public sealed class UpdateBookHandlerTests : IDisposable
 {
-    private readonly TestDatabase _database = new();
+    private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
     private readonly FakeLogger<UpdateBookHandler> _logger = new();
 
     [Fact]

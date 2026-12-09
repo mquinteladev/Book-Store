@@ -1,5 +1,4 @@
 using BookStore.Application.Features.Books.GetGenreCounts;
-using BookStore.Application.Tests.TestSupport;
 using BookStore.Domain.Books;
 using BookStore.Infrastructure.Persistence.Queries;
 
@@ -7,7 +6,7 @@ namespace BookStore.Application.Tests.Features.Books;
 
 public sealed class GetGenreCountsHandlerTests : IDisposable
 {
-    private readonly TestDatabase _database = new();
+    private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
     public async Task GetGenreCounts_ReturnsAllGenres_IncludingZero_InEnumOrder()

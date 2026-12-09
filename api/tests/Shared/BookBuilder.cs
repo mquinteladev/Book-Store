@@ -1,12 +1,12 @@
 using BookStore.Domain.Books;
 
-namespace BookStore.Application.Tests.TestSupport;
+namespace BookStore.Tests.Shared;
 
 /// <summary>
 /// Builds a valid book, so each test only spells out the fields it cares about.
 /// Every book gets its own Open Library key, so tests never trip the unique index by accident.
 /// </summary>
-public sealed class BookBuilder
+internal sealed class BookBuilder
 {
     private static int _nextKey;
 
