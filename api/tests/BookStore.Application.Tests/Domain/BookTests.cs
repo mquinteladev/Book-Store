@@ -55,6 +55,20 @@ public class BookTests
         Should.Throw<DomainException>(() => CreateBook(title: title));
     }
 
+    [Theory]
+    [InlineData("", "Frank Herbert")]
+    [InlineData("/works/OL45804W", " ")]
+    public void Create_WithEmptyKeyOrAuthor_Throws(string openLibraryKey, string author)
+    {
+        Should.Throw<DomainException>(() => CreateBook(openLibraryKey: openLibraryKey, author: author));
+    }
+
+    [Fact]
+    public void Create_WithUndefinedGenre_Throws()
+    {
+        Should.Throw<DomainException>(() => CreateBook(genre: (Genre)99));
+    }
+
     [Fact]
     public void UpdateStoreDetails_ChangesOnlyStoreOwnedFields()
     {
@@ -73,15 +87,21 @@ public class BookTests
         book.OpenLibraryKey.ShouldBe("/works/OL45804W");
     }
 
-    private static Book CreateBook(string title = "Dune", decimal price = 19.99m, int stock = 5) =>
+    private static Book CreateBook(
+        string openLibraryKey = "/works/OL45804W",
+        string title = "Dune",
+        string author = "Frank Herbert",
+        Genre genre = Genre.SciFi,
+        decimal price = 19.99m,
+        int stock = 5) =>
         Book.Create(
-            openLibraryKey: "/works/OL45804W",
+            openLibraryKey: openLibraryKey,
             title: title,
-            author: "Frank Herbert",
+            author: author,
             isbn: "9780441013593",
             publishedYear: 1965,
             coverUrl: null,
-            genre: Genre.SciFi,
+            genre: genre,
             price: price,
             stock: stock,
             description: null);
