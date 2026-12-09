@@ -99,6 +99,8 @@ The hand-written SQL query (books per genre) is in
   usually fast, because Open Library has cached the query by then.
 - **Prices are stored as SQLite `REAL`**, because EF Core can't sort a SQLite `decimal`. Prices have at most 2 decimals
   and no arithmetic runs in SQL, so they read back exactly.
+- **ISBN is optional**, although the spec's field table lists it as a plain string. Many Open Library works have no ISBN,
+  and refusing them would hide real books. Duplicates are still caught by the work key.
 - **The description is typed in by hand.** The spec accepts a manual description, and fetching it would add an Open
   Library call each time a book is added.
 
