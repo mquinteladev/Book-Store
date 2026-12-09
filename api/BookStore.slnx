@@ -5,4 +5,7 @@
     <Project Path="src/BookStore.Infrastructure/BookStore.Infrastructure.csproj" />
     <Project Path="src/BookStore.Api/BookStore.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BookStore.Application.Tests/BookStore.Application.Tests.csproj" />
+  </Folder>
 </Solution>

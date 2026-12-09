@@ -1,0 +1,30 @@
+namespace BookStore.Domain.Books;
+
+/// <summary>
+/// Every limit for a book, in one place. Validators, domain guards and the database mapping all read from here,
+/// so no number is written twice.
+/// </summary>
+public static class BookRules
+{
+    public const int MaxTitleLength = 300;
+    public const int MaxAuthorLength = 300;
+    public const int MaxDescriptionLength = 4000;
+    public const decimal MaxPrice = 10_000m;
+    public const int MaxStock = 100_000;
+    public const int PriceDecimals = 2;
+
+    /// <summary>
+    /// Shape check only (no checksum): 13 digits, or 9 digits followed by a digit or uppercase 'X'.
+    /// </summary>
+    public static bool IsValidIsbn(string isbn) => isbn.Length switch
+    {
+        13 => isbn.All(char.IsAsciiDigit),
+        10 => isbn[..9].All(char.IsAsciiDigit) && (char.IsAsciiDigit(isbn[9]) || isbn[9] == 'X'),
+        _ => false,
+    };
+
+    /// <summary>
+    /// Allows next year because publishers announce books before they are released.
+    /// </summary>
+    public static bool IsValidPublishedYear(int year, int currentYear) => year >= 0 && year <= currentYear + 1;
+}

@@ -1,0 +1,88 @@
+using BookStore.Domain.Books;
+using BookStore.Domain.Common;
+
+namespace BookStore.Application.Tests.Domain;
+
+public class BookTests
+{
+    [Fact]
+    public void Create_WithValidData_SetsAllFields()
+    {
+        var book = Book.Create(
+            openLibraryKey: "/works/OL45804W",
+            title: "Dune",
+            author: "Frank Herbert",
+            isbn: "9780441013593",
+            publishedYear: 1965,
+            coverUrl: "https://covers.openlibrary.org/b/id/12345-M.jpg",
+            genre: Genre.SciFi,
+            price: 19.99m,
+            stock: 5,
+            description: "Desert planet");
+
+        book.Id.ShouldNotBe(Guid.Empty);
+        book.OpenLibraryKey.ShouldBe("/works/OL45804W");
+        book.Title.ShouldBe("Dune");
+        book.Author.ShouldBe("Frank Herbert");
+        book.Isbn.ShouldBe("9780441013593");
+        book.PublishedYear.ShouldBe(1965);
+        book.CoverUrl.ShouldBe("https://covers.openlibrary.org/b/id/12345-M.jpg");
+        book.Genre.ShouldBe(Genre.SciFi);
+        book.Price.ShouldBe(19.99m);
+        book.Stock.ShouldBe(5);
+        book.Description.ShouldBe("Desert planet");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Create_WithNonPositivePrice_Throws(decimal price)
+    {
+        Should.Throw<DomainException>(() => CreateBook(price: price));
+    }
+
+    [Fact]
+    public void Create_WithNegativeStock_Throws()
+    {
+        Should.Throw<DomainException>(() => CreateBook(stock: -1));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithEmptyTitle_Throws(string title)
+    {
+        Should.Throw<DomainException>(() => CreateBook(title: title));
+    }
+
+    [Fact]
+    public void UpdateStoreDetails_ChangesOnlyStoreOwnedFields()
+    {
+        var book = CreateBook();
+
+        book.UpdateStoreDetails(Genre.History, price: 25m, stock: 9, description: "Signed copy");
+
+        book.Genre.ShouldBe(Genre.History);
+        book.Price.ShouldBe(25m);
+        book.Stock.ShouldBe(9);
+        book.Description.ShouldBe("Signed copy");
+
+        book.Title.ShouldBe("Dune");
+        book.Author.ShouldBe("Frank Herbert");
+        book.Isbn.ShouldBe("9780441013593");
+        book.OpenLibraryKey.ShouldBe("/works/OL45804W");
+    }
+
+    private static Book CreateBook(string title = "Dune", decimal price = 19.99m, int stock = 5) =>
+        Book.Create(
+            openLibraryKey: "/works/OL45804W",
+            title: title,
+            author: "Frank Herbert",
+            isbn: "9780441013593",
+            publishedYear: 1965,
+            coverUrl: null,
+            genre: Genre.SciFi,
+            price: price,
+            stock: stock,
+            description: null);
+}
