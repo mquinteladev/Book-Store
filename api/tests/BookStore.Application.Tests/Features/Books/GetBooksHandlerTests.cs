@@ -87,7 +87,6 @@ public sealed class GetBooksHandlerTests : IDisposable
 
         var result = await SendAsync(new GetBooksQuery(SortBy: "title"));
 
-        // SQLite's default BINARY collation would put lowercase "the Hobbit" after "Zorro".
         result.Items.Select(b => b.Title).ShouldBe(["the Hobbit", "Zorro"]);
     }
 

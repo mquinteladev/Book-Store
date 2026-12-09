@@ -12,7 +12,6 @@ public sealed class AddBookHandler(IBookStoreDbContext dbContext, ILogger<AddBoo
 {
     public async Task<BookDto> Handle(AddBookCommand command, CancellationToken cancellationToken)
     {
-        // Two adds racing past this check are still stopped by the unique indexes (see BookStoreDbContext).
         var alreadyInStore = await dbContext.Books.AnyAsync(
             DuplicateBookRule.SameBookAs(command.OpenLibraryKey, command.Isbn),
             cancellationToken);
