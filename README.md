@@ -30,6 +30,15 @@ npm start
 
 The web client opens on **http://localhost:4200** and calls the API on http://localhost:5080.
 
+End-to-end tests need the .NET 10 SDK too: they start a fake Open Library, the API (with a new SQLite file per run) and
+the web client on their own ports (4201, 5081, 5090), so a running dev stack is never touched.
+
+```bash
+cd web
+npx playwright install chromium   # once
+npm run e2e
+```
+
 ## Test the API
 
 ```bash
