@@ -4,9 +4,7 @@ using System.Net.Http.Json;
 
 namespace BookStore.Infrastructure.Tests.OpenLibrary;
 
-/// <summary>
-/// Stands in for Open Library at the bottom of the real HttpClient pipeline (resilience included).
-/// </summary>
+// Stands in for Open Library at the bottom of the real HttpClient pipeline (resilience included).
 internal sealed class StubHttpMessageHandler : HttpMessageHandler
 {
     private Func<CancellationToken, Task<HttpResponseMessage>> _respond =

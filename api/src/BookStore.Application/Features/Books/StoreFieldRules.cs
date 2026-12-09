@@ -3,9 +3,7 @@ using FluentValidation;
 
 namespace BookStore.Application.Features.Books;
 
-/// <summary>
-/// Rules for the fields the store owns, shared by adding and updating a book.
-/// </summary>
+// Rules for the fields the store owns, shared by adding and updating a book.
 internal static class StoreFieldRules
 {
     public static IRuleBuilderOptions<T, decimal> ValidPrice<T>(this IRuleBuilder<T, decimal> rule) => rule
