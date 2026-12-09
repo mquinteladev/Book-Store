@@ -27,7 +27,9 @@ public static class DependencyInjection
 
         services.AddDbContext<BookStoreDbContext>((serviceProvider, options) => options
             .UseSqlite(connectionString)
-            .AddInterceptors(serviceProvider.GetRequiredService<AuditTimestampsInterceptor>()));
+            .AddInterceptors(
+                serviceProvider.GetRequiredService<AuditTimestampsInterceptor>(),
+                new SqliteCollationsInterceptor()));
         services.AddScoped<IBookStoreDbContext>(serviceProvider => serviceProvider.GetRequiredService<BookStoreDbContext>());
         services.AddScoped<IBookStatistics, SqlBookStatistics>();
 

@@ -139,6 +139,34 @@ public sealed class GetBooksHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task GetBooks_SortsByTitle_AccentedLettersWithTheirBaseLetter()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithTitle("Zorro").Build(),
+            new BookBuilder().WithTitle("Émile").Build(),
+            new BookBuilder().WithTitle("Ångström").Build(),
+            new BookBuilder().WithTitle("apple").Build());
+
+        var result = await SendAsync(new GetBooksQuery(SortBy: "title"));
+
+        // "Ångström" sorts as "angstrom": before "apple", far before "Zorro".
+        result.Items.Select(b => b.Title).ShouldBe(["Ångström", "apple", "Émile", "Zorro"]);
+    }
+
+    [Fact]
+    public async Task GetBooks_SortsByAuthor_AccentedLettersWithTheirBaseLetter()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithAuthor("Zola").Build(),
+            new BookBuilder().WithAuthor("Ödön von Horváth").Build(),
+            new BookBuilder().WithAuthor("orwell").Build());
+
+        var result = await SendAsync(new GetBooksQuery(SortBy: "author"));
+
+        result.Items.Select(b => b.Author).ShouldBe(["Ödön von Horváth", "orwell", "Zola"]);
+    }
+
+    [Fact]
     public async Task GetBooks_WithEqualSortValues_PagesDoNotOverlap()
     {
         var books = Enumerable.Range(0, 5).Select(_ => new BookBuilder().WithPrice(10m).Build()).ToArray();

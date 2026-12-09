@@ -15,6 +15,7 @@ internal sealed class TestDatabase : IDisposable
     private TestDatabase()
     {
         _connection.Open();
+        SqliteCollations.Register(_connection);
     }
 
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero));

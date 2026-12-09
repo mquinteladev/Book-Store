@@ -27,7 +27,7 @@ namespace BookStore.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("TEXT")
-                        .UseCollation("NOCASE");
+                        .UseCollation("UNICODE_NOCASE");
 
                     b.Property<string>("CoverUrl")
                         .HasColumnType("TEXT");
@@ -63,7 +63,7 @@ namespace BookStore.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("TEXT")
-                        .UseCollation("NOCASE");
+                        .UseCollation("UNICODE_NOCASE");
 
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("TEXT");

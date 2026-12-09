@@ -18,11 +18,11 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
 
         book.Property(b => b.Title)
             .HasMaxLength(BookRules.MaxTitleLength)
-            .UseCollation("NOCASE"); // SQLite's default BINARY collation would sort "the Hobbit" after "Zorro".
+            .UseCollation(SqliteCollations.UnicodeNoCase); // BINARY would sort "the Hobbit" after "Zorro", NOCASE "Émile" after it.
 
         book.Property(b => b.Author)
             .HasMaxLength(BookRules.MaxAuthorLength)
-            .UseCollation("NOCASE");
+            .UseCollation(SqliteCollations.UnicodeNoCase);
 
         book.Property(b => b.Description)
             .HasMaxLength(BookRules.MaxDescriptionLength);
