@@ -19,8 +19,10 @@ public sealed class AddBookHandler(IBookStoreDbContext dbContext, ILogger<AddBoo
 
         if (alreadyInStore)
         {
-            throw new DuplicateBookException(
-                $"A book with Open Library key '{command.OpenLibraryKey}' or ISBN '{command.Isbn}' is already in the store.");
+            var identity = command.Isbn is null
+                ? $"Open Library key '{command.OpenLibraryKey}'"
+                : $"Open Library key '{command.OpenLibraryKey}' or ISBN '{command.Isbn}'";
+            throw new DuplicateBookException($"A book with {identity} is already in the store.");
         }
 
         var book = Book.Create(

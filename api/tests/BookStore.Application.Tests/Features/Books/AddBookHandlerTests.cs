@@ -64,6 +64,17 @@ public sealed class AddBookHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task AddBook_WhenDuplicateHasNoIsbn_MessageNamesOnlyTheKey()
+    {
+        await _database.AddAsync(new BookBuilder().WithOpenLibraryKey("/works/OL893414W").Build());
+
+        var exception = await Should.ThrowAsync<DuplicateBookException>(
+            () => SendAsync(Command(openLibraryKey: "/works/OL893414W", isbn: null)));
+
+        exception.Message.ShouldBe("A book with Open Library key '/works/OL893414W' is already in the store.");
+    }
+
+    [Fact]
     public async Task AddBook_WhenIsbnIsNull_AllowsMultipleBooksWithoutIsbn()
     {
         await SendAsync(Command(openLibraryKey: "/works/OL1W", isbn: null));
