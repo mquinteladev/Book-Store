@@ -1,6 +1,7 @@
 using BookStore.Application.Common.Abstractions;
 using BookStore.Infrastructure.Persistence;
 using BookStore.Infrastructure.Persistence.Interceptors;
+using BookStore.Infrastructure.Persistence.Queries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,7 @@ public static class DependencyInjection
             .UseSqlite(connectionString)
             .AddInterceptors(serviceProvider.GetRequiredService<AuditTimestampsInterceptor>()));
         services.AddScoped<IBookStoreDbContext>(serviceProvider => serviceProvider.GetRequiredService<BookStoreDbContext>());
+        services.AddScoped<IBookStatistics, SqlBookStatistics>();
 
         services.AddHostedService<DatabaseInitializer>();
 

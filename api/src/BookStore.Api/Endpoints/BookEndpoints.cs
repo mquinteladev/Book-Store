@@ -2,6 +2,7 @@ using BookStore.Application.Features.Books.AddBook;
 using BookStore.Application.Features.Books.DeleteBook;
 using BookStore.Application.Features.Books.GetBookById;
 using BookStore.Application.Features.Books.GetBooks;
+using BookStore.Application.Features.Books.GetGenreCounts;
 using BookStore.Application.Features.Books.UpdateBook;
 using MediatR;
 
@@ -20,6 +21,9 @@ public static class BookEndpoints
 
         books.MapGet("/", async ([AsParameters] GetBooksQuery query, ISender sender, CancellationToken cancellationToken) =>
             TypedResults.Ok(await sender.Send(query, cancellationToken)));
+
+        books.MapGet("/genres", async (ISender sender, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await sender.Send(new GetGenreCountsQuery(), cancellationToken)));
 
         // {id:guid}: "/api/books/abc" is a 404 (no such book), not a 400 binding error.
         books.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>

@@ -16,6 +16,10 @@ Accept: application/json
 GET {{BookStore.Api_HostAddress}}/api/books?page=2&pageSize=3
 Accept: application/json
 
+### Books per genre: every genre, including those with 0 books
+GET {{BookStore.Api_HostAddress}}/api/books/genres
+Accept: application/json
+
 ### Get one book (paste an id from the list above)
 @bookId = 00000000-0000-0000-0000-000000000000
 GET {{BookStore.Api_HostAddress}}/api/books/{{bookId}}
