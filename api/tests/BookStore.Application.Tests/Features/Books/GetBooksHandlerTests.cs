@@ -58,7 +58,7 @@ public sealed class GetBooksHandlerTests : IDisposable
 
         var result = await SendAsync(new GetBooksQuery(SortBy: "price", SortDirection: "desc"));
 
-        // As text, "100" < "25" < "9.99" â€” this order only holds if price is sorted as a number.
+        // As text, "100" < "25" < "9.99", so this order only holds if price is sorted as a number.
         result.Items.Select(b => b.Title).ShouldBe(["Alpha", "Charlie", "Bravo"]);
     }
 

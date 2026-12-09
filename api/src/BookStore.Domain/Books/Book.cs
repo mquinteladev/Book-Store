@@ -3,7 +3,7 @@ using BookStore.Domain.Common;
 namespace BookStore.Domain.Books;
 
 /// <summary>
-/// A book in the store. Open Library data (title, author, ISBN, key, …) is fixed once the book is added;
+/// A book in the store. Open Library data (title, author, ISBN, key, ...) is fixed once the book is added;
 /// only the store-owned fields can change afterwards, through <see cref="UpdateStoreDetails"/>.
 /// </summary>
 public sealed class Book : IAuditable

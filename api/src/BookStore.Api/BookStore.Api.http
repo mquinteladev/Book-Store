@@ -46,7 +46,7 @@ Content-Type: application/json
   "description": null
 }
 
-### Same book again: duplicate (409 once error mapping lands in commit 8)
+### Same book again: rejected as a duplicate
 POST {{BookStore.Api_HostAddress}}/api/books
 Content-Type: application/json
 
