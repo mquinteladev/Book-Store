@@ -47,6 +47,14 @@ public class BookTests
         Should.Throw<DomainException>(() => CreateBook(stock: -1));
     }
 
+    [Fact]
+    public void Create_WithZeroStock_IsAllowed()
+    {
+        var book = CreateBook(stock: 0);
+
+        book.Stock.ShouldBe(0);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -85,6 +93,19 @@ public class BookTests
         book.Author.ShouldBe("Frank Herbert");
         book.Isbn.ShouldBe("9780441013593");
         book.OpenLibraryKey.ShouldBe("/works/OL45804W");
+    }
+
+    [Fact]
+    public void UpdateStoreDetails_WithInvalidPrice_KeepsPreviousValues()
+    {
+        var book = CreateBook(genre: Genre.SciFi, price: 19.99m, stock: 5);
+
+        Should.Throw<DomainException>(() => book.UpdateStoreDetails(Genre.History, price: 0m, stock: 9, description: "Signed copy"));
+
+        book.Genre.ShouldBe(Genre.SciFi);
+        book.Price.ShouldBe(19.99m);
+        book.Stock.ShouldBe(5);
+        book.Description.ShouldBeNull();
     }
 
     private static Book CreateBook(
