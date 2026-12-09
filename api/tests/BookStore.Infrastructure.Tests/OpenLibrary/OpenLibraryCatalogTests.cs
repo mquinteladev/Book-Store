@@ -49,8 +49,11 @@ public sealed class OpenLibraryCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task Search_MapsDocsToCatalogResults()
+    public async Task Search_MapsEachOpenLibraryResultToACatalogBook()
     {
+        // The fixture lists foreign editions first; the mapper takes the first valid ISBN, whichever book it belongs to.
+        const string FirstValidIsbnInFixture = "9789606232237";
+
         _openLibrary.RespondWith(HttpStatusCode.OK, await File.ReadAllTextAsync("OpenLibrary/Fixtures/search-dune.json"));
 
         var result = await SearchAsync("dune");
@@ -61,7 +64,7 @@ public sealed class OpenLibraryCatalogTests : IDisposable
             OpenLibraryKey: "/works/OL893414W",
             Title: "Dune",
             Author: "Frank Herbert",
-            Isbn: "9789606232237",
+            Isbn: FirstValidIsbnInFixture,
             PublishedYear: 1965,
             CoverUrl: "https://covers.openlibrary.org/b/id/11481354-M.jpg"));
     }
@@ -110,19 +113,27 @@ public sealed class OpenLibraryCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task Search_PicksFirstValidIsbn_AndDropsOutOfRangeYear()
+    public async Task Search_PicksTheFirstValidIsbn_Uppercased()
     {
         _openLibrary.RespondWithDocs(new
         {
             key = "/works/OL1W",
             title = "Some Book",
             isbn = new[] { "12345", "978-0441013593", "044101359x", "9780441013593" },
-            first_publish_year = 3000,
         });
 
         var item = (await SearchAsync("some book")).Items.ShouldHaveSingleItem();
 
         item.Isbn.ShouldBe("044101359X");
+    }
+
+    [Fact]
+    public async Task Search_WithPublishedYearAfterNextYear_LeavesTheYearOut()
+    {
+        _openLibrary.RespondWithDocs(new { key = "/works/OL1W", title = "Some Book", first_publish_year = 3000 });
+
+        var item = (await SearchAsync("some book")).Items.ShouldHaveSingleItem();
+
         item.PublishedYear.ShouldBeNull();
     }
 
@@ -144,7 +155,7 @@ public sealed class OpenLibraryCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task Search_HandlesMissingFields()
+    public async Task Search_WithMissingOptionalFields_StillReturnsTheBook()
     {
         _openLibrary.RespondWithDocs(new { key = "/works/OL1W", title = "Only a title" });
 
@@ -244,6 +255,15 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         var result = await SearchAsync("dune");
 
         result.Items.ShouldHaveSingleItem().Title.ShouldBe("Dune");
+    }
+
+    [Fact]
+    public void AddOpenLibraryCatalog_WithZeroTotalTimeout_RejectsTheOptions()
+    {
+        _services.Dispose();
+        _services = BuildServices(totalTimeoutSeconds: 0);
+
+        Should.Throw<OptionsValidationException>(() => _services.GetRequiredService<IOptions<OpenLibraryOptions>>().Value);
     }
 
     [Fact]

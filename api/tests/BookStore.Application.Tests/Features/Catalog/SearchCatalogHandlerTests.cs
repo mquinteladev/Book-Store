@@ -43,6 +43,14 @@ public sealed class SearchCatalogHandlerTests : IDisposable
         result.Items.Select(item => item.AlreadyInStore).ShouldBe([true, false]);
     }
 
+    [Fact]
+    public async Task SearchCatalog_SendsTheTrimmedTextToTheCatalog()
+    {
+        await SendAsync(new SearchCatalogQuery("  dune  "));
+
+        _catalog.LastQuery.ShouldBe("dune");
+    }
+
     public void Dispose() => _database.Dispose();
 
     private static CatalogResultDto CatalogResult(string openLibraryKey, string? isbn) =>

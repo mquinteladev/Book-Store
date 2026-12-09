@@ -35,6 +35,7 @@ public sealed class SearchCatalogValidatorTests
 
     [Theory]
     [InlineData("du")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     [InlineData("9780441013593")]
     public void SearchCatalog_WithTitleAuthorOrIsbn_IsAccepted(string q)
     {

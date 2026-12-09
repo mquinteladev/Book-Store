@@ -17,7 +17,7 @@ public sealed class CorsTests : IDisposable
     }
 
     [Fact]
-    public async Task Preflight_FromAnyOrigin_ReturnsCorsHeaders()
+    public async Task Preflight_FromAnyOrigin_IsAllowed()
     {
         using var request = new HttpRequestMessage(HttpMethod.Options, "/api/books");
         request.Headers.Add("Origin", WebClientOrigin);
@@ -32,7 +32,7 @@ public sealed class CorsTests : IDisposable
     }
 
     [Fact]
-    public async Task CrossOriginErrorResponse_HasAllowOriginHeader()
+    public async Task ErrorResponse_ToAnotherOrigin_StillAllowsThatOrigin()
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/books")
         {

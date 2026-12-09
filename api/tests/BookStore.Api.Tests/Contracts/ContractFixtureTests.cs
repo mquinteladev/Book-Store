@@ -127,6 +127,7 @@ public sealed class ContractFixtureTests
                         "id" => Marker(value, "<guid>", text => Guid.TryParse(text, out _)),
                         // ASP.NET falls back to the connection's request id when no trace is running.
                         "traceId" => Marker(value, "<any>", text => text.Length > 0),
+                        // Format only: CorrelationIdTests checks that it is the id the client sent.
                         "correlationId" => Marker(value, "<any>", text => text.Length > 0),
                         _ => null,
                     };

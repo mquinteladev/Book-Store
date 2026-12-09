@@ -13,9 +13,8 @@ public sealed class ValidationBehaviorTests : IDisposable
     private readonly TestDatabase _database = TestDatabase.CreateWithSchema();
 
     [Fact]
-    public async Task ValidationBehavior_WhenInvalid_DoesNotCallHandler()
+    public async Task Send_WithAPriceOnlyTheValidatorRejects_ThrowsAndSavesNothing()
     {
-        // Over MaxPrice: only the validator rejects it, the domain would accept it.
         var command = new AddBookCommand
         {
             OpenLibraryKey = "/works/OL45804W",
@@ -26,6 +25,7 @@ public sealed class ValidationBehaviorTests : IDisposable
         };
 
         await using var services = BuildServices();
+
         await Should.ThrowAsync<ValidationException>(() => services.GetRequiredService<ISender>().Send(command));
 
         await using var context = _database.CreateContext();

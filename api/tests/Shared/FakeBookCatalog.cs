@@ -10,7 +10,13 @@ internal sealed class FakeBookCatalog : IBookCatalog
 
     public bool IsDown { get; set; }
 
-    public Task<CatalogSearchResult> SearchAsync(string query, CancellationToken cancellationToken) => IsDown
-        ? Task.FromException<CatalogSearchResult>(new CatalogUnavailableException(new HttpRequestException("Open Library is down.")))
-        : Task.FromResult(Result);
+    public string? LastQuery { get; private set; }
+
+    public Task<CatalogSearchResult> SearchAsync(string query, CancellationToken cancellationToken)
+    {
+        LastQuery = query;
+        return IsDown
+            ? Task.FromException<CatalogSearchResult>(new CatalogUnavailableException(new HttpRequestException("Open Library is down.")))
+            : Task.FromResult(Result);
+    }
 }

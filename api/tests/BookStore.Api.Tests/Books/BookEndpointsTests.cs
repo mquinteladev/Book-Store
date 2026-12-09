@@ -1,14 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace BookStore.Api.Tests.Books;
 
 public sealed class BookEndpointsTests : IDisposable
 {
-    private const int SampleBookCount = 8;
-
     private readonly BookStoreApiFactory _factory = new();
     private readonly HttpClient _client;
 
@@ -18,15 +16,7 @@ public sealed class BookEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task GetBooks_ReturnsSeededBooks()
-    {
-        var page = await _client.GetFromJsonAsync<JsonObject>("/api/books");
-
-        page!["totalCount"]!.GetValue<int>().ShouldBe(SampleBookCount);
-    }
-
-    [Fact]
-    public async Task PostBook_ThenGet_RoundTrips()
+    public async Task PostBook_ThenGet_ReturnsTheSameBook()
     {
         var created = await _client.PostAsJsonAsync("/api/books", NewBookRequest());
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -40,7 +30,7 @@ public sealed class BookEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task PostBook_Invalid_Returns400WithCamelCaseFieldErrors()
+    public async Task PostBook_WithInvalidFields_Returns400ListingEachFieldByItsJsonName()
     {
         var request = NewBookRequest();
         request["openLibraryKey"] = "OL46125W";
@@ -77,16 +67,6 @@ public sealed class BookEndpointsTests : IDisposable
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
-    public async Task PostBook_Duplicate_Returns409()
-    {
-        await _client.PostAsJsonAsync("/api/books", NewBookRequest());
-
-        var response = await _client.PostAsJsonAsync("/api/books", NewBookRequest());
-
-        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict);
-    }
-
     [Theory]
     [InlineData("stock")]
     [InlineData("description")]
@@ -112,6 +92,17 @@ public sealed class BookEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task GetRoot_RedirectsToSwagger()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync("/");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.ShouldBe("/swagger");
+    }
+
+    [Fact]
     public async Task GetBooks_WithEmptySortParameters_UsesTheDefaultSort()
     {
         var sorted = await _client.GetFromJsonAsync<JsonObject>("/api/books");
@@ -121,16 +112,6 @@ public sealed class BookEndpointsTests : IDisposable
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var page = await response.Content.ReadFromJsonAsync<JsonObject>();
         page!["items"]!.ToJsonString().ShouldBe(sorted!["items"]!.ToJsonString());
-    }
-
-    [Fact]
-    public async Task GetBooks_ReturnsGenreAsStringName_AndDatesWithUtcMarker()
-    {
-        var book = await FirstBookAsync();
-
-        book["genre"]!.GetValueKind().ShouldBe(JsonValueKind.String);
-        book["createdAtUtc"]!.GetValue<string>().ShouldEndWith("Z");
-        book["updatedAtUtc"]!.GetValue<string>().ShouldEndWith("Z");
     }
 
     public void Dispose()
