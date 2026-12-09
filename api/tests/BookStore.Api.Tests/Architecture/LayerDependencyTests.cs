@@ -31,7 +31,7 @@ public sealed class LayerDependencyTests
     }
 
     [Fact]
-    public void Application_DoesNotReferenceInfrastructureAspNetOrEfProviders()
+    public void Application_DoesNotReferenceAspNetEfProvidersOrHttp()
     {
         var leaks = ReferencedAssemblyNames(Application)
             .Where(name => ForbiddenInApplication.Any(forbidden => name.StartsWith(forbidden, StringComparison.Ordinal)));

@@ -34,7 +34,8 @@ public sealed class GetGenreCountsHandlerTests : IDisposable
         ]);
     }
 
-    // Enum.Parse alone would accept all of these: a number, padding, a flags list, another case.
+    // Enum.Parse alone would accept the first three (a number, padding, a flags list); it rejects the last one, but
+    // with an ArgumentException, so the case pins the error type.
     [Theory]
     [InlineData("999")]
     [InlineData(" SciFi ")]

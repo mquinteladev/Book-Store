@@ -19,11 +19,11 @@ public sealed class SearchCatalogHandler(IBookCatalog catalog, IBookStoreDbConte
             .Where(DuplicateBookRule.SameBookAsAny(keys, isbns))
             .ToListAsync(cancellationToken);
 
-        // The same rule again, now per result, on the few books the query found (at most a couple per result).
+        // The same rule again, compiled to run in memory, per result on the few books the query found.
         var items = found.Items
             .Select(item => item with
             {
-                AlreadyInStore = storedMatches.AsQueryable().Any(DuplicateBookRule.SameBookAs(item.OpenLibraryKey, item.Isbn)),
+                AlreadyInStore = storedMatches.Any(DuplicateBookRule.SameBookAs(item.OpenLibraryKey, item.Isbn).Compile()),
             })
             .ToList();
 
