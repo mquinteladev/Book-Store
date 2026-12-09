@@ -21,4 +21,24 @@ public static class DuplicateBookRule
         IReadOnlyCollection<string> openLibraryKeys,
         IReadOnlyCollection<string> isbns) =>
         book => openLibraryKeys.Contains(book.OpenLibraryKey) || (book.Isbn != null && isbns.Contains(book.Isbn));
+
+    /// <summary>
+    /// The same rule for books already loaded into memory: the returned check answers "is this one in the store?" for
+    /// a work key and an optional ISBN, with two set lookups.
+    /// </summary>
+    public static Func<string, string?, bool> InStore(IEnumerable<(string OpenLibraryKey, string? Isbn)> storedBooks)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var isbns = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (openLibraryKey, isbn) in storedBooks)
+        {
+            keys.Add(openLibraryKey);
+            if (isbn is not null)
+            {
+                isbns.Add(isbn);
+            }
+        }
+
+        return (openLibraryKey, isbn) => keys.Contains(openLibraryKey) || (isbn is not null && isbns.Contains(isbn));
+    }
 }

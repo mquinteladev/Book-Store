@@ -20,15 +20,10 @@ public sealed class SearchCatalogHandler(IBookCatalog catalog, IBookStoreDbConte
             .Select(book => new { book.OpenLibraryKey, book.Isbn })
             .ToListAsync(cancellationToken);
 
-        // Same rule as DuplicateBookRule.SameBookAs: same work key, or same ISBN when both have one.
-        var storedKeys = storedMatches.Select(book => book.OpenLibraryKey).ToHashSet();
-        var storedIsbns = storedMatches.Where(book => book.Isbn is not null).Select(book => book.Isbn!).ToHashSet();
+        var inStore = DuplicateBookRule.InStore(storedMatches.Select(book => (book.OpenLibraryKey, book.Isbn)));
 
         var items = found.Items
-            .Select(item => item with
-            {
-                AlreadyInStore = storedKeys.Contains(item.OpenLibraryKey) || (item.Isbn is not null && storedIsbns.Contains(item.Isbn)),
-            })
+            .Select(item => item with { AlreadyInStore = inStore(item.OpenLibraryKey, item.Isbn) })
             .ToList();
 
         return found with { Items = items };
