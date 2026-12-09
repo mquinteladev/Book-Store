@@ -1,3 +1,4 @@
+using BookStore.Application.Common.Abstractions;
 using BookStore.Application.Common.Exceptions;
 using BookStore.Domain.Books;
 using Microsoft.Data.Sqlite;
@@ -5,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BookStore.Infrastructure.Persistence;
 
-public sealed class BookStoreDbContext(DbContextOptions<BookStoreDbContext> options) : DbContext(options)
+public sealed class BookStoreDbContext(DbContextOptions<BookStoreDbContext> options) : DbContext(options), IBookStoreDbContext
 {
     // SQLITE_CONSTRAINT_UNIQUE. The plain code 19 also covers NOT NULL / CHECK failures, which are bugs and must stay 500.
     private const int SqliteUniqueConstraintFailed = 2067;

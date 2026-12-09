@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BookStore.Application\BookStore.Application.csproj" />
+    <!-- Only to build a real BookStoreDbContext on in-memory SQLite; handlers still see IBookStoreDbContext. -->
+    <ProjectReference Include="..\..\src\BookStore.Infrastructure\BookStore.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

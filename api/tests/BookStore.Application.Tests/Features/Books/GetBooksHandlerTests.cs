@@ -1,0 +1,129 @@
+using BookStore.Application.Common.Paging;
+using BookStore.Application.Features.Books;
+using BookStore.Application.Features.Books.GetBooks;
+using BookStore.Application.Tests.TestSupport;
+using BookStore.Domain.Books;
+
+namespace BookStore.Application.Tests.Features.Books;
+
+public sealed class GetBooksHandlerTests : IDisposable
+{
+    private readonly TestDatabase _database = new();
+
+    [Fact]
+    public async Task GetBooks_FiltersByGenre()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithTitle("Dune").WithGenre(Genre.SciFi).Build(),
+            new BookBuilder().WithTitle("The Hobbit").WithGenre(Genre.Fantasy).Build());
+
+        var result = await SendAsync(new GetBooksQuery(Genre: "scifi"));
+
+        result.Items.Select(b => b.Title).ShouldBe(["Dune"]);
+    }
+
+    [Fact]
+    public async Task GetBooks_WithoutGenre_ReturnsAll()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithGenre(Genre.SciFi).Build(),
+            new BookBuilder().WithGenre(Genre.Fantasy).Build());
+
+        var result = await SendAsync(new GetBooksQuery());
+
+        result.Items.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task GetBooks_ReturnsRequestedPage_AndTotalCount()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithTitle("A").Build(),
+            new BookBuilder().WithTitle("B").Build(),
+            new BookBuilder().WithTitle("C").Build(),
+            new BookBuilder().WithTitle("D").Build(),
+            new BookBuilder().WithTitle("E").Build());
+
+        var result = await SendAsync(new GetBooksQuery(Page: 2, PageSize: 2));
+
+        result.Items.Select(b => b.Title).ShouldBe(["C", "D"]);
+        result.Page.ShouldBe(2);
+        result.PageSize.ShouldBe(2);
+        result.TotalCount.ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task GetBooks_SortsByPriceDescending()
+    {
+        await AddSortingFixtureAsync();
+
+        var result = await SendAsync(new GetBooksQuery(SortBy: "price", SortDirection: "desc"));
+
+        // As text, "100" < "25" < "9.99" — this order only holds if price is sorted as a number.
+        result.Items.Select(b => b.Title).ShouldBe(["Alpha", "Charlie", "Bravo"]);
+    }
+
+    [Theory]
+    [InlineData("title", new[] { "Alpha", "Bravo", "Charlie" })]
+    [InlineData("author", new[] { "Bravo", "Charlie", "Alpha" })]
+    [InlineData("PublishedYear", new[] { "Bravo", "Alpha", "Charlie" })]
+    [InlineData("price", new[] { "Bravo", "Charlie", "Alpha" })]
+    [InlineData("stock", new[] { "Charlie", "Alpha", "Bravo" })]
+    [InlineData("genre", new[] { "Bravo", "Charlie", "Alpha" })] // by name: Fantasy, History, SciFi
+    public async Task GetBooks_SortsAscendingByEachField(string sortBy, string[] expectedTitles)
+    {
+        await AddSortingFixtureAsync();
+
+        var result = await SendAsync(new GetBooksQuery(SortBy: sortBy));
+
+        result.Items.Select(b => b.Title).ShouldBe(expectedTitles);
+    }
+
+    [Fact]
+    public async Task GetBooks_SortsByTitle_CaseInsensitive()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithTitle("Zorro").Build(),
+            new BookBuilder().WithTitle("the Hobbit").Build());
+
+        var result = await SendAsync(new GetBooksQuery(SortBy: "title"));
+
+        // SQLite's default BINARY collation would put lowercase "the Hobbit" after "Zorro".
+        result.Items.Select(b => b.Title).ShouldBe(["the Hobbit", "Zorro"]);
+    }
+
+    [Fact]
+    public async Task GetBooks_WithEqualSortValues_PagesDoNotOverlap()
+    {
+        var books = Enumerable.Range(0, 5).Select(_ => new BookBuilder().WithPrice(10m).Build()).ToArray();
+        await _database.AddAsync(books);
+
+        var seenIds = new List<Guid>();
+        for (var page = 1; page <= 3; page++)
+        {
+            var result = await SendAsync(new GetBooksQuery(Page: page, PageSize: 2, SortBy: "price"));
+            seenIds.AddRange(result.Items.Select(b => b.Id));
+        }
+
+        seenIds.ShouldBe(books.Select(b => b.Id), ignoreOrder: true);
+    }
+
+    public void Dispose() => _database.Dispose();
+
+    /// <summary>
+    /// Three books whose order is different for almost every sort field.
+    /// </summary>
+    private Task AddSortingFixtureAsync() => _database.AddAsync(
+        new BookBuilder().WithTitle("Alpha").WithAuthor("Carter").WithPublishedYear(2001)
+            .WithPrice(100m).WithStock(2).WithGenre(Genre.SciFi).Build(),
+        new BookBuilder().WithTitle("Bravo").WithAuthor("Adams").WithPublishedYear(1999)
+            .WithPrice(9.99m).WithStock(3).WithGenre(Genre.Fantasy).Build(),
+        new BookBuilder().WithTitle("Charlie").WithAuthor("Baker").WithPublishedYear(2005)
+            .WithPrice(25m).WithStock(1).WithGenre(Genre.History).Build());
+
+    private async Task<PagedResult<BookDto>> SendAsync(GetBooksQuery query)
+    {
+        await using var context = _database.CreateContext();
+        return await new GetBooksHandler(context).Handle(query, CancellationToken.None);
+    }
+}

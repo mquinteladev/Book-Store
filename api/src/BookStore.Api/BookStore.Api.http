@@ -1,0 +1,26 @@
+@BookStore.Api_HostAddress = http://localhost:5080
+
+### List books (defaults: page 1, 10 per page, sorted by title)
+GET {{BookStore.Api_HostAddress}}/api/books
+Accept: application/json
+
+### Filter by genre (case-insensitive)
+GET {{BookStore.Api_HostAddress}}/api/books?genre=scifi
+Accept: application/json
+
+### Sort by price, most expensive first
+GET {{BookStore.Api_HostAddress}}/api/books?sortBy=price&sortDirection=desc
+Accept: application/json
+
+### Second page of 3
+GET {{BookStore.Api_HostAddress}}/api/books?page=2&pageSize=3
+Accept: application/json
+
+### Get one book (paste an id from the list above)
+@bookId = 00000000-0000-0000-0000-000000000000
+GET {{BookStore.Api_HostAddress}}/api/books/{{bookId}}
+Accept: application/json
+
+### Not a GUID: 404, not 400
+GET {{BookStore.Api_HostAddress}}/api/books/abc
+Accept: application/json
