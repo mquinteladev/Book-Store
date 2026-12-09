@@ -43,7 +43,6 @@ internal sealed class OpenLibraryCatalog(
 
             var body = await response.Content.ReadFromJsonAsync<OpenLibrarySearchResponse>(JsonOptions, deadline.Token)
                 ?? throw new JsonException("The response body is empty.");
-            ThrowIfAnyEntryIsNull(body);
             var result = OpenLibraryMapper.ToSearchResult(body, timeProvider.GetUtcNow().Year);
 
             logger.LogInformation(
@@ -91,13 +90,4 @@ internal sealed class OpenLibraryCatalog(
     }
 
     private static long ElapsedMs(long started) => (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-
-    // The JSON options reject a null field but not a null inside a list, which would otherwise crash the mapper.
-    private static void ThrowIfAnyEntryIsNull(OpenLibrarySearchResponse body)
-    {
-        if (body.Docs.Any(doc => doc is null || doc.Isbn?.Contains(null!) == true || doc.AuthorName?.Contains(null!) == true))
-        {
-            throw new JsonException("The response holds a null entry.");
-        }
-    }
 }

@@ -218,15 +218,23 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
     }
 
-    [Theory]
-    [InlineData("""{ "num_found": 1, "docs": [null] }""")]
-    [InlineData("""{ "num_found": 1, "docs": [{ "key": "/works/OL1W", "title": "Dune", "isbn": [null] }] }""")]
-    [InlineData("""{ "num_found": 1, "docs": [{ "key": "/works/OL1W", "title": "Dune", "author_name": [null] }] }""")]
-    public async Task Search_WhenTheResponseHoldsNullEntries_ThrowsCatalogUnavailable(string body)
+    [Fact]
+    public async Task Search_WhenTheResponseHoldsNullEntries_SkipsThemAndKeepsTheRest()
     {
-        _openLibrary.RespondWith(HttpStatusCode.OK, body);
+        _openLibrary.RespondWith(HttpStatusCode.OK, """
+            { "num_found": 3, "docs": [
+                null,
+                { "key": "/works/OL1W", "title": "Dune", "isbn": [null, "9780441013593"], "author_name": [null, "Frank Herbert"] },
+                { "key": "/works/OL2W", "title": "Dune Messiah", "isbn": [null], "author_name": [null] }
+            ] }
+            """);
 
-        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+        var result = await SearchAsync("dune");
+
+        result.Items.Select(item => (item.OpenLibraryKey, item.Author, item.Isbn)).ShouldBe([
+            ("/works/OL1W", "Frank Herbert", "9780441013593"),
+            ("/works/OL2W", OpenLibraryMapper.UnknownAuthor, null),
+        ]);
     }
 
     [Fact]

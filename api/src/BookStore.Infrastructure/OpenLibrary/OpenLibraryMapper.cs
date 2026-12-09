@@ -12,8 +12,10 @@ internal static class OpenLibraryMapper
 
     public static CatalogSearchResult ToSearchResult(OpenLibrarySearchResponse response, int currentYear)
     {
+        // Open Library is edited by its community, so a list can hold a null entry. That entry is skipped, not the whole
+        // search: the JSON options catch a null field, but not a null inside a list.
         var items = response.Docs
-            .Where(doc => doc.Key is not null && BookRules.IsOpenLibraryWorkKey(doc.Key) && !string.IsNullOrWhiteSpace(doc.Title))
+            .Where(doc => doc is not null && doc.Key is not null && BookRules.IsOpenLibraryWorkKey(doc.Key) && !string.IsNullOrWhiteSpace(doc.Title))
             .Select(doc => ToCatalogResult(doc, currentYear))
             .ToList();
 
@@ -41,7 +43,7 @@ internal static class OpenLibraryMapper
 
     // Uppercased so "x" and "X" can't be stored as two different ISBNs.
     private static string? FirstValidIsbn(IReadOnlyList<string>? isbns) =>
-        isbns?.Select(isbn => isbn.ToUpperInvariant()).FirstOrDefault(BookRules.IsValidIsbn);
+        isbns?.Where(isbn => isbn is not null).Select(isbn => isbn.ToUpperInvariant()).FirstOrDefault(BookRules.IsValidIsbn);
 
     private static int? ValidPublishedYear(int? year, int currentYear) =>
         year is not null && BookRules.IsValidPublishedYear(year.Value, currentYear) ? year : null;
