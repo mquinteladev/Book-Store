@@ -81,6 +81,22 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         result.Items.ShouldHaveSingleItem().Author.ShouldBe("Brian Herbert, Kevin J. Anderson");
     }
 
+    [Fact]
+    public async Task Search_CutsTitleAndAuthorTo300Characters()
+    {
+        _openLibrary.RespondWithDocs(new
+        {
+            key = "/works/OL1W",
+            title = new string('t', 301),
+            author_name = new[] { new string('a', 301) },
+        });
+
+        var item = (await SearchAsync("long")).Items.ShouldHaveSingleItem();
+
+        item.Title.ShouldBe(new string('t', 300));
+        item.Author.ShouldBe(new string('a', 300));
+    }
+
     [Theory]
     [InlineData(new[] { "Frank Herbert", " ", "" }, "Frank Herbert")]
     [InlineData(new[] { " " }, OpenLibraryMapper.UnknownAuthor)]

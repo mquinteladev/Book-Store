@@ -30,6 +30,19 @@ public sealed class SearchCatalogHandlerTests : IDisposable
         ]);
     }
 
+    [Fact]
+    public async Task SearchCatalog_ResultWithoutIsbn_IsNotMarkedByAnotherBookWithoutIsbn()
+    {
+        await _database.AddAsync(new BookBuilder().WithOpenLibraryKey("/works/OL1W").WithIsbn(null).Build());
+        _catalog.Result = new CatalogSearchResult(
+            [CatalogResult("/works/OL1W", isbn: null), CatalogResult("/works/OL2W", isbn: null)],
+            TotalFound: 2);
+
+        var result = await SendAsync(new SearchCatalogQuery("dune"));
+
+        result.Items.Select(item => item.AlreadyInStore).ShouldBe([true, false]);
+    }
+
     public void Dispose() => _database.Dispose();
 
     private static CatalogResultDto CatalogResult(string openLibraryKey, string? isbn) =>

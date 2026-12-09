@@ -14,6 +14,12 @@ public sealed class GetBooksValidatorTests
     }
 
     [Fact]
+    public void GetBooks_AtTheLastPageAndLargestPageSize_IsAccepted()
+    {
+        _validator.TestValidate(new GetBooksQuery(Page: 1_000_000, PageSize: 50)).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
     public void GetBooks_WithKnownValuesInAnyCase_IsAccepted()
     {
         var query = new GetBooksQuery(Genre: "scifi", SortBy: "PublishedYear", SortDirection: "DESC");
@@ -23,7 +29,7 @@ public sealed class GetBooksValidatorTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(GetBooksValidator.MaxPage + 1)]
+    [InlineData(1_000_001)]
     public void GetBooks_WithPageOutOfRange_IsRejected(int page)
     {
         _validator.TestValidate(new GetBooksQuery(Page: page)).ShouldHaveValidationErrorFor(x => x.Page);
@@ -31,7 +37,7 @@ public sealed class GetBooksValidatorTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(GetBooksValidator.MaxPageSize + 1)]
+    [InlineData(51)]
     public void GetBooks_WithPageSizeOutOfRange_IsRejected(int pageSize)
     {
         _validator.TestValidate(new GetBooksQuery(PageSize: pageSize)).ShouldHaveValidationErrorFor(x => x.PageSize);

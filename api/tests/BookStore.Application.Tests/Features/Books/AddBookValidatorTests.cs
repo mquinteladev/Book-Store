@@ -43,6 +43,53 @@ public sealed class AddBookValidatorTests
         _validator.TestValidate(ValidCommand with { Title = " " }).ShouldHaveValidationErrorFor(x => x.Title);
     }
 
+    [Fact]
+    public void AddBook_WithEmptyAuthor_IsRejected()
+    {
+        _validator.TestValidate(ValidCommand with { Author = " " }).ShouldHaveValidationErrorFor(x => x.Author);
+    }
+
+    [Fact]
+    public void AddBook_AtEveryUpperLimit_IsAccepted()
+    {
+        var command = ValidCommand with
+        {
+            Title = new string('t', 300),
+            Author = new string('a', 300),
+            Description = new string('d', 4_000),
+            PublishedYear = 2027,
+        };
+
+        _validator.TestValidate(command).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void AddBook_WithTitleOver300Characters_IsRejected()
+    {
+        _validator.TestValidate(ValidCommand with { Title = new string('t', 301) }).ShouldHaveValidationErrorFor(x => x.Title);
+    }
+
+    [Fact]
+    public void AddBook_WithAuthorOver300Characters_IsRejected()
+    {
+        _validator.TestValidate(ValidCommand with { Author = new string('a', 301) }).ShouldHaveValidationErrorFor(x => x.Author);
+    }
+
+    [Fact]
+    public void AddBook_WithDescriptionOver4000Characters_IsRejected()
+    {
+        _validator.TestValidate(ValidCommand with { Description = new string('d', 4_001) })
+            .ShouldHaveValidationErrorFor(x => x.Description);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2026)]
+    public void AddBook_WithPublishedYearFromZeroToThisYear_IsAccepted(int year)
+    {
+        _validator.TestValidate(ValidCommand with { PublishedYear = year }).ShouldNotHaveAnyValidationErrors();
+    }
+
     [Theory]
     [InlineData("OL45804W")]
     [InlineData("/books/OL45804M")]
@@ -87,10 +134,12 @@ public sealed class AddBookValidatorTests
         _validator.TestValidate(ValidCommand with { CoverUrl = coverUrl }).ShouldHaveValidationErrorFor(x => x.CoverUrl);
     }
 
-    [Fact]
-    public void AddBook_WithPublishedYearAfterNextYear_IsRejected()
+    [Theory]
+    [InlineData(2028)]
+    [InlineData(-1)]
+    public void AddBook_WithPublishedYearBeforeZeroOrAfterNextYear_IsRejected(int year)
     {
-        _validator.TestValidate(ValidCommand with { PublishedYear = 2028 })
+        _validator.TestValidate(ValidCommand with { PublishedYear = year })
             .ShouldHaveValidationErrorFor(x => x.PublishedYear);
     }
 
