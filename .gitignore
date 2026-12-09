@@ -1,0 +1,27 @@
+# Build output (.NET)
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+
+# IDEs
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# SQLite database files: the API creates its database on startup, so none is ever committed
+*.db
+*.db-shm
+*.db-wal
+
+# Web client (Angular / Node)
+node_modules/
+dist/
+.angular/
+coverage/
+
+# OS
+.DS_Store
+Thumbs.db

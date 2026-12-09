@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Every NuGet version lives in this file; .csproj files reference packages without a version. -->
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Each version is added by the commit that first uses the package. -->
+  </ItemGroup>
+</Project>
