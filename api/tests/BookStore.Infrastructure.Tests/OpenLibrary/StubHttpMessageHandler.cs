@@ -25,6 +25,10 @@ internal sealed class StubHttpMessageHandler : HttpMessageHandler
 
     public void Throw(Exception exception) => _respond = _ => Task.FromException<HttpResponseMessage>(exception);
 
+    // Headers arrive at once, then the body never finishes: the resilience handler is already done at that point.
+    public void SendHeadersThenStall() =>
+        _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StallingContent() });
+
     public void NeverRespond() => _respond = async cancellationToken =>
     {
         await Task.Delay(Timeout.Infinite, cancellationToken);
@@ -35,5 +39,23 @@ internal sealed class StubHttpMessageHandler : HttpMessageHandler
     {
         LastRequest = request;
         return _respond(cancellationToken);
+    }
+
+    private sealed class StallingContent : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
+        {
+            await stream.WriteAsync("{\"docs\":["u8.ToArray(), cancellationToken);
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
     }
 }

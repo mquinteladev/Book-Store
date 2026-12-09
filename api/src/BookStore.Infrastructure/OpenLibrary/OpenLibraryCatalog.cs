@@ -32,12 +32,16 @@ internal sealed class OpenLibraryCatalog(
         var url = $"search.json?q={Uri.EscapeDataString(query)}&fields={Fields}&limit={settings.SearchLimit}";
         var started = Stopwatch.GetTimestamp();
 
+        // The resilience handler's total timeout stops when the headers arrive; this one also covers reading the body.
+        using var totalTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(settings.TotalTimeoutSeconds), timeProvider);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, totalTimeout.Token);
+
         try
         {
-            using var response = await httpClient.GetAsync(url, cancellationToken);
+            using var response = await httpClient.GetAsync(url, deadline.Token);
             response.EnsureSuccessStatusCode();
 
-            var body = await response.Content.ReadFromJsonAsync<OpenLibrarySearchResponse>(JsonOptions, cancellationToken)
+            var body = await response.Content.ReadFromJsonAsync<OpenLibrarySearchResponse>(JsonOptions, deadline.Token)
                 ?? throw new JsonException("The response body is empty.");
             var result = OpenLibraryMapper.ToSearchResult(body, settings.CoversBaseUrl, timeProvider.GetUtcNow().Year);
 

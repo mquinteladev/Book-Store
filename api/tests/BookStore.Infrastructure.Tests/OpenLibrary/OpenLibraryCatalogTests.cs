@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using BookStore.Application.Common.Abstractions;
 using BookStore.Application.Common.Correlation;
@@ -14,9 +15,11 @@ public sealed class OpenLibraryCatalogTests : IDisposable
     private const string UserAgent = "BookStoreTests/1.0 (+https://example.com/book-store)";
 
     private readonly StubHttpMessageHandler _openLibrary = new();
-    private readonly ServiceProvider _services;
+    private ServiceProvider _services;
 
-    public OpenLibraryCatalogTests()
+    public OpenLibraryCatalogTests() => _services = BuildServices(totalTimeoutSeconds: 8);
+
+    private ServiceProvider BuildServices(int totalTimeoutSeconds)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -25,8 +28,8 @@ public sealed class OpenLibraryCatalogTests : IDisposable
                 ["OpenLibrary:CoversBaseUrl"] = "https://covers.openlibrary.org/",
                 ["OpenLibrary:UserAgent"] = UserAgent,
                 ["OpenLibrary:SearchLimit"] = "10",
-                ["OpenLibrary:AttemptTimeoutSeconds"] = "3",
-                ["OpenLibrary:TotalTimeoutSeconds"] = "8",
+                ["OpenLibrary:AttemptTimeoutSeconds"] = "1",
+                ["OpenLibrary:TotalTimeoutSeconds"] = totalTimeoutSeconds.ToString(CultureInfo.InvariantCulture),
                 ["OpenLibrary:MaxRetryAttempts"] = "1",
                 ["OpenLibrary:RetryDelayMilliseconds"] = "1",
             })
@@ -39,7 +42,7 @@ public sealed class OpenLibraryCatalogTests : IDisposable
             .AddSingleton(TimeProvider.System)
             .AddOpenLibraryCatalog();
         services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => _openLibrary));
-        _services = services.BuildServiceProvider();
+        return services.BuildServiceProvider();
     }
 
     [Fact]
@@ -177,6 +180,17 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         }
 
         await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+    }
+
+    [Fact]
+    public async Task Search_WhenOpenLibraryStallsMidResponse_ThrowsCatalogUnavailableWithinTheTotalTimeout()
+    {
+        _services.Dispose();
+        _services = BuildServices(totalTimeoutSeconds: 2);
+        _openLibrary.SendHeadersThenStall();
+
+        // WaitAsync only stops the test from hanging if the limit is missing.
+        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune").WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
     [Fact]
