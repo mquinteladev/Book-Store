@@ -1,12 +1,14 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BookListStore } from '@application/books/book-list.store';
+import { Book } from '@domain/books/book';
 import { SortField } from '@domain/books/book-query';
 import { CoverImage } from '@presentation/common/cover-image/cover-image';
 import { ErrorMessage } from '@presentation/common/error-message/error-message';
 import { errorText } from '@presentation/common/error-text/error-text';
+import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -30,16 +32,28 @@ const SKELETON_ROWS = 10;
  * The store's books: a lazy `p-table` whose page, size and sort live in `BookListStore`, so paging and
  * sorting run on the server. Shows skeleton rows on the first load, an overlay on later loads, and the shared
  * empty / error block. A hidden live region tells screen readers what each load found. The empty store's
- * "Add book" asks Body to open the add dialog.
+ * "Add book" and each row's Edit and Delete ask Body to open a dialog; Body says which book is being deleted.
  */
 @Component({
   selector: 'app-book-grid',
-  imports: [CurrencyPipe, TableModule, TagModule, SkeletonModule, CoverImage, ErrorMessage],
+  imports: [
+    CurrencyPipe,
+    ButtonModule,
+    TableModule,
+    TagModule,
+    SkeletonModule,
+    CoverImage,
+    ErrorMessage,
+  ],
   templateUrl: './book-grid.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookGrid {
+  /** The book whose delete is running: its Delete button spins and its row's actions are disabled. */
+  readonly removingId = input<string | null>(null);
   readonly addBook = output<void>();
+  readonly edit = output<Book>();
+  readonly remove = output<Book>();
 
   protected readonly store = inject(BookListStore);
 
@@ -65,8 +79,9 @@ export class BookGrid {
   });
   /** No rows yet: the first load, or a load after an error. */
   protected readonly firstLoad = computed(() => this.store.books().length === 0);
+  /** The table's overlay: a load after the first, or a delete running. */
   protected readonly reloading = computed(
-    () => this.store.status() === 'loading' && !this.firstLoad(),
+    () => (this.store.status() === 'loading' && !this.firstLoad()) || this.removingId() !== null,
   );
   protected readonly first = computed(() => {
     const { page, pageSize } = this.store.query();

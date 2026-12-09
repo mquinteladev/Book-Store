@@ -1,7 +1,7 @@
 <main class="page-frame flex flex-col gap-4 py-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <!-- tabindex="-1": where focus goes when the button that opened a dialog is gone. -->
-    <h2 class="text-xl font-semibold outline-none" tabindex="-1">Books</h2>
+    <h2 #heading class="text-xl font-semibold outline-none" tabindex="-1">Books</h2>
     <!-- PrimeNG's button and table are the heaviest parts of the page: their own chunks keep the first download
          within budget. -->
     @defer (on immediate) {
@@ -9,13 +9,28 @@
     }
   </div>
   @defer (on immediate) {
-    <app-book-grid (addBook)="adding.set(true)" />
+    <app-book-grid
+      [removingId]="removingId()"
+      (addBook)="adding.set(true)"
+      (edit)="editing.set($event)"
+      (remove)="confirmDelete($event)"
+    />
   }
   <!-- The dialogs and toasts load once the page is idle, also outside the first download. -->
   @defer (on idle) {
     <p-toast position="top-right" [life]="5000" [breakpoints]="toastBreakpoints" />
+    <p-confirmDialog [pt]="confirmDialogPt">
+      <!-- The message as text, not HTML: it holds a book title. -->
+      <ng-template #message let-confirmation>
+        <i class="pi pi-exclamation-triangle p-confirmdialog-icon" aria-hidden="true"></i>
+        <span class="p-confirmdialog-message">{{ confirmation.message }}</span>
+      </ng-template>
+    </p-confirmDialog>
     @if (adding()) {
       <app-add-book-dialog (closed)="addClosed($event)" />
+    }
+    @if (editing(); as book) {
+      <app-edit-book-dialog [book]="book" (closed)="editClosed(book, $event)" />
     }
   }
 </main>

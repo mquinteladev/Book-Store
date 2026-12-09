@@ -1,0 +1,19 @@
+<p-dialog
+  [header]="title()"
+  [visible]="true"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!saving()"
+  [closeOnEscape]="!saving()"
+  [styleClass]="dialogClass"
+  closeAriaLabel="Close"
+  (visibleChange)="close()"
+>
+  <app-store-details-form [book]="book()" [initial]="initial()" (submitted)="save()" />
+
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" [disabled]="saving()" (onClick)="close()" />
+    <p-button label="Save" [loading]="saving()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

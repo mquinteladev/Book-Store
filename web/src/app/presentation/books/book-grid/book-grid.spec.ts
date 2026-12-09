@@ -14,15 +14,16 @@ const UNEXPECTED: AppError = {
   correlationId: 'abc-123',
 };
 
-async function renderGrid(fake: FakeBookRepository) {
-  const addBook = vi.fn();
+async function renderGrid(fake: FakeBookRepository, removingId: string | null = null) {
+  const [addBook, edit, remove] = [vi.fn(), vi.fn(), vi.fn()];
   const view = await render(BookGrid, {
     providers: [{ provide: BookRepository, useValue: fake }],
-    on: { addBook },
+    inputs: { removingId },
+    on: { addBook, edit, remove },
   });
   await view.fixture.whenStable();
   const liveRegion = () => view.container.querySelector('[aria-live="polite"]');
-  return { ...view, liveRegion, addBook };
+  return { ...view, liveRegion, addBook, edit, remove };
 }
 
 /** The paginator's report, "{first}–{last} of {total}": the paginator has no landmark role of its own. */
@@ -65,7 +66,7 @@ describe('BookGrid', () => {
       .getAllByRole('cell')
       .map((cell) => cell.textContent?.trim());
     expect(cells[1]).toContain('Dune');
-    expect(cells.slice(2)).toEqual(['Frank Herbert', '—', 'SciFi', '$19.99', 'Out of stock']);
+    expect(cells.slice(2, 7)).toEqual(['Frank Herbert', '—', 'SciFi', '$19.99', 'Out of stock']);
     // The cover is decorative: the title is read from the next cell.
     expect(within(row).getByRole('presentation').getAttribute('alt')).toBe('');
     expect(liveRegion()?.textContent?.trim()).toBe('1 book');
@@ -109,17 +110,42 @@ describe('BookGrid', () => {
     expect(fake.lastQuery()).toMatchObject({ sortBy, sortDirection, page: 1 });
   });
 
-  it('does not sort by cover', async () => {
+  it.each(['Cover', 'Actions'])('does not sort by %s', async (header) => {
     const fake = new FakeBookRepository(someBooks(3));
     const { fixture } = await renderGrid(fake);
 
-    await userEvent.click(screen.getByRole('columnheader', { name: 'Cover' }));
+    await userEvent.click(screen.getByRole('columnheader', { name: header }));
     await fixture.whenStable();
 
     expect(fake.calls('list')).toHaveLength(1);
-    expect(screen.getByRole('columnheader', { name: 'Cover' }).hasAttribute('aria-sort')).toBe(
+    expect(screen.getByRole('columnheader', { name: header }).hasAttribute('aria-sort')).toBe(
       false,
     );
+  });
+
+  it("asks to edit or delete a row's book with buttons named after it", async () => {
+    const [dune, emma] = [aBook().withTitle('Dune').build(), aBook().withTitle('Emma').build()];
+    const { edit, remove } = await renderGrid(new FakeBookRepository([dune, emma]));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Emma' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Dune' }));
+
+    expect(edit.mock.calls).toEqual([[emma]]);
+    expect(remove.mock.calls).toEqual([[dune]]);
+  });
+
+  it("disables the row's actions and shows the overlay while its delete runs", async () => {
+    const [dune, emma] = [aBook().withTitle('Dune').build(), aBook().withTitle('Emma').build()];
+    const { container } = await renderGrid(new FakeBookRepository([dune, emma]), dune.id);
+
+    const deleteDune = screen.getByRole('button', { name: 'Delete Dune' });
+    expect(deleteDune.hasAttribute('disabled')).toBe(true);
+    expect(deleteDune.querySelector('.p-button-loading-icon')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit Dune' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Delete Emma' }).hasAttribute('disabled')).toBe(
+      false,
+    );
+    expect(container.querySelector('.p-datatable-mask')).not.toBeNull();
   });
 
   it('keeps the rows on screen while the next page loads', async () => {

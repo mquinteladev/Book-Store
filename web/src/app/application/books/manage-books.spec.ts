@@ -1,14 +1,19 @@
 import { TestBed } from '@angular/core/testing';
-import { NewBook } from '@domain/books/book';
+import { NewBook, StoreDetails } from '@domain/books/book';
 import { BookRepository } from '@domain/books/book-repository';
-import { AppError } from '@domain/common/app-error';
-import { someBooks } from '@testing/book-builder';
+import { DUPLICATE_ERROR, NETWORK_ERROR, NOT_FOUND_ERROR } from '@testing/app-errors';
+import { aBook, someBooks } from '@testing/book-builder';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { BookListStore } from './book-list.store';
 import { GenreCountsStore } from './genre-counts.store';
 import { ManageBooks } from './manage-books';
 
-const NETWORK_ERROR: AppError = { kind: 'network', message: "Can't reach the Book Store API." };
+const NEW_DETAILS: StoreDetails = {
+  genre: 'History',
+  price: 12.5,
+  stock: 7,
+  description: 'Updated.',
+};
 
 const DUNE: NewBook = {
   openLibraryKey: '/works/OL893415W',
@@ -62,18 +67,123 @@ describe('ManageBooks', () => {
 
     it('returns the error and reloads nothing when the add fails', async () => {
       const { manage, fake } = setUp();
-      const duplicate: AppError = {
-        kind: 'duplicate',
-        message: 'This book is already in the store.',
-      };
-      fake.failing.add = duplicate;
+      fake.failing.add = DUPLICATE_ERROR;
 
       const outcome = await manage.add(DUNE);
       TestBed.tick();
 
-      expect(outcome).toEqual({ status: 'failed', error: duplicate });
+      expect(outcome).toEqual({ status: 'failed', error: DUPLICATE_ERROR });
       expect(fake.calls('list')).toHaveLength(1);
       expect(fake.calls('genreCounts')).toHaveLength(1);
+    });
+  });
+
+  describe('update', () => {
+    it('sends the store details only, then reloads the list and the genre counts once each', async () => {
+      const book = aBook().withGenre('SciFi').build();
+      const { manage, fake } = setUp(new FakeBookRepository([book]));
+
+      const outcome = await manage.update(book.id, NEW_DETAILS);
+      TestBed.tick();
+
+      expect(outcome).toEqual({ status: 'saved', book: expect.objectContaining(NEW_DETAILS) });
+      expect(fake.calls('update').map((call) => call.args)).toEqual([[book.id, NEW_DETAILS]]);
+      expect(fake.calls('list')).toHaveLength(2);
+      expect(fake.calls('genreCounts')).toHaveLength(2);
+    });
+
+    it('takes a book moved to another genre out of the filtered list', async () => {
+      const book = aBook().withGenre('SciFi').build();
+      const { manage, bookList } = setUp(
+        new FakeBookRepository([book, aBook().withGenre('SciFi').build()]),
+      );
+      bookList.selectGenre('SciFi');
+      TestBed.tick();
+      expect(bookList.books().map(({ id }) => id)).toContain(book.id);
+
+      await manage.update(book.id, NEW_DETAILS);
+      TestBed.tick();
+
+      expect(bookList.books().map(({ id }) => id)).not.toContain(book.id);
+      expect(bookList.totalCount()).toBe(1);
+    });
+
+    it('reports a book deleted meanwhile as gone, not as a failure, and reloads the lists', async () => {
+      const { manage, fake } = setUp();
+
+      const outcome = await manage.update('deleted-id', NEW_DETAILS);
+      TestBed.tick();
+
+      expect(outcome).toEqual({ status: 'gone' });
+      expect(fake.calls('list')).toHaveLength(2);
+      expect(fake.calls('genreCounts')).toHaveLength(2);
+    });
+
+    it('returns any other error and reloads nothing', async () => {
+      const { manage, fake } = setUp();
+      fake.failing.update = NETWORK_ERROR;
+
+      const outcome = await manage.update('any-id', NEW_DETAILS);
+      TestBed.tick();
+
+      expect(outcome).toEqual({ status: 'failed', error: NETWORK_ERROR });
+      expect(fake.calls('list')).toHaveLength(1);
+    });
+  });
+
+  describe('remove', () => {
+    it('deletes the book, then reloads the list and the genre counts once each', async () => {
+      const [book, ...others] = someBooks(3);
+      const { manage, bookList, fake } = setUp(new FakeBookRepository([book, ...others]));
+
+      const outcome = await manage.remove(book.id);
+      TestBed.tick();
+
+      expect(outcome).toEqual({ status: 'removed' });
+      expect(fake.calls('remove').map((call) => call.args)).toEqual([[book.id]]);
+      expect(fake.calls('genreCounts')).toHaveLength(2);
+      expect(bookList.books().map(({ id }) => id)).toEqual(others.map(({ id }) => id));
+    });
+
+    it('loads page 2 after the only book on page 3 is deleted', async () => {
+      const books = someBooks(21);
+      const { manage, bookList } = setUp(new FakeBookRepository(books));
+      bookList.changePage(3);
+      TestBed.tick();
+      expect(bookList.books()).toHaveLength(1);
+
+      await manage.remove(books[20].id);
+      TestBed.tick();
+      TestBed.tick();
+
+      expect(bookList.query().page).toBe(2);
+      expect(bookList.books()).toHaveLength(10);
+      expect(bookList.totalCount()).toBe(20);
+    });
+
+    it('reports a book deleted meanwhile as gone, not as a failure, and reloads the lists', async () => {
+      const { manage, fake } = setUp();
+      fake.failing.remove = NOT_FOUND_ERROR;
+
+      const outcome = await manage.remove('deleted-id');
+      TestBed.tick();
+
+      expect(outcome).toEqual({ status: 'gone' });
+      expect(fake.calls('list')).toHaveLength(2);
+      expect(fake.calls('genreCounts')).toHaveLength(2);
+    });
+
+    it('returns any other error and keeps the book listed', async () => {
+      const [book] = someBooks(1);
+      const { manage, bookList, fake } = setUp(new FakeBookRepository([book]));
+      fake.failing.remove = NETWORK_ERROR;
+
+      const outcome = await manage.remove(book.id);
+      TestBed.tick();
+
+      expect(outcome).toEqual({ status: 'failed', error: NETWORK_ERROR });
+      expect(fake.calls('list')).toHaveLength(1);
+      expect(bookList.books()).toEqual([book]);
     });
   });
 });

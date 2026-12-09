@@ -62,6 +62,7 @@
           <th scope="col" pSortableColumn="stock" [class]="fromMd">
             Stock <p-sortIcon field="stock" />
           </th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </ng-template>
 
@@ -90,6 +91,30 @@
               {{ book.stock }}
             }
           </td>
+          <td class="whitespace-nowrap">
+            <!-- data-book-action: where Body puts the focus back after a dialog. -->
+            <p-button
+              icon="pi pi-pencil"
+              [text]="true"
+              [rounded]="true"
+              styleClass="size-11"
+              [ariaLabel]="'Edit ' + book.title"
+              [disabled]="removingId() === book.id"
+              [attr.data-book-action]="'edit-' + book.id"
+              (onClick)="edit.emit(book)"
+            />
+            <p-button
+              icon="pi pi-trash"
+              severity="danger"
+              [text]="true"
+              [rounded]="true"
+              styleClass="size-11"
+              [ariaLabel]="'Delete ' + book.title"
+              [loading]="removingId() === book.id"
+              [attr.data-book-action]="'delete-' + book.id"
+              (onClick)="remove.emit(book)"
+            />
+          </td>
         </tr>
       </ng-template>
 
@@ -104,6 +129,7 @@
             <td [class]="fromMd"><p-skeleton /></td>
             <td><p-skeleton /></td>
             <td [class]="fromMd"><p-skeleton /></td>
+            <td><p-skeleton /></td>
           </tr>
         }
       </ng-template>

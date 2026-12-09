@@ -72,10 +72,14 @@ export async function fillStoreDetails(
 
 /**
  * The open dialog whose title matches `title`. Its name is read from `aria-labelledby` directly: jsdom can fail to
- * compute styles while a PrimeNG dialog is open, which a by-name role query needs.
+ * compute styles while a PrimeNG dialog is open, which a by-name role query needs. `p-confirmDialog` is an
+ * `alertdialog`; PrimeNG also puts that role on an unnamed wrapper, which the title skips.
  */
-export function dialog(title: string | RegExp): HTMLElement {
-  const found = screen.getAllByRole('dialog').find((element) => {
+export function dialog(
+  title: string | RegExp,
+  role: 'dialog' | 'alertdialog' = 'dialog',
+): HTMLElement {
+  const found = screen.getAllByRole(role).find((element) => {
     const labelId = element.getAttribute('aria-labelledby') ?? '';
     const name = document.getElementById(labelId)?.textContent?.trim() ?? '';
     return typeof title === 'string' ? name === title : title.test(name);

@@ -11,6 +11,7 @@ import {
   useDialogFriendlyQueries,
   user,
 } from '@testing/book-dialogs';
+import { DUPLICATE_ERROR, NETWORK_ERROR } from '@testing/app-errors';
 import { aCatalogResult, aCatalogSearchResult } from '@testing/catalog-result-builder';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { FakeCatalogRepository } from '@testing/fake-catalog-repository';
@@ -21,8 +22,6 @@ const UNAVAILABLE: AppError = {
   kind: 'catalog-unavailable',
   message: 'Open Library is unavailable right now. Please try again in a moment.',
 };
-const DUPLICATE: AppError = { kind: 'duplicate', message: 'This book is already in the store.' };
-const NETWORK: AppError = { kind: 'network', message: "Can't reach the Book Store API." };
 
 const DUNE = aCatalogResult().withTitle('Dune').build();
 const DUNE_MESSIAH: CatalogResult = aCatalogResult().withTitle('Dune Messiah').build();
@@ -320,7 +319,7 @@ describe('AddBookDialog', () => {
     it('shows a 409 with Back to search, which searches again so the book shows "In store"', async () => {
       const catalog = new FakeCatalogRepository().withResults(aCatalogSearchResult([DUNE]));
       const books = new FakeBookRepository();
-      books.failing.add = DUPLICATE;
+      books.failing.add = DUPLICATE_ERROR;
       const { fixture, closed } = await renderDialog({ catalog, books });
       await goToStoreDetails('dune', 'Dune');
       await fillStoreDetails(fixture, VALID);
@@ -391,7 +390,7 @@ describe('AddBookDialog', () => {
         { kind: 'validation', message: 'The request was not accepted.', fieldErrors: {} },
         'The request was not accepted.',
       ],
-      ['a network error', NETWORK, NETWORK.message],
+      ['a network error', NETWORK_ERROR, NETWORK_ERROR.message],
     ])(
       'shows %s above the buttons with the focus on it, and keeps the form filled',
       async (_case, error, text) => {
