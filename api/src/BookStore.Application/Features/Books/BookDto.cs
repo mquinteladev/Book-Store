@@ -35,4 +35,11 @@ public sealed record BookDto(
         book.Stock,
         book.CreatedAtUtc,
         book.UpdatedAtUtc);
+
+    private static readonly Func<Book, BookDto> FromBookCompiled = Projection.Compile();
+
+    /// <summary>
+    /// For commands, which already hold the entity. Reuses <see cref="Projection"/> so the mapping exists once.
+    /// </summary>
+    public static BookDto FromBook(Book book) => FromBookCompiled(book);
 }

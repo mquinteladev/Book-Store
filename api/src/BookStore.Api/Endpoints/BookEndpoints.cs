@@ -1,3 +1,4 @@
+using BookStore.Application.Features.Books.AddBook;
 using BookStore.Application.Features.Books.GetBookById;
 using BookStore.Application.Features.Books.GetBooks;
 using MediatR;
@@ -22,6 +23,12 @@ public static class BookEndpoints
         books.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await sender.Send(new GetBookByIdQuery(id), cancellationToken)))
             .WithName(GetBookByIdRouteName);
+
+        books.MapPost("/", async (AddBookCommand command, ISender sender, CancellationToken cancellationToken) =>
+        {
+            var book = await sender.Send(command, cancellationToken);
+            return TypedResults.CreatedAtRoute(book, GetBookByIdRouteName, new { id = book.Id });
+        });
 
         return app;
     }

@@ -24,3 +24,32 @@ Accept: application/json
 ### Not a GUID: 404, not 400
 GET {{BookStore.Api_HostAddress}}/api/books/abc
 Accept: application/json
+
+### Add a book (the catalog result the user picked + store fields): 201 + Location
+POST {{BookStore.Api_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "openLibraryKey": "/works/OL82563W",
+  "title": "Harry Potter and the Philosopher's Stone",
+  "author": "J. K. Rowling",
+  "isbn": null,
+  "publishedYear": 1997,
+  "coverUrl": null,
+  "genre": "Fantasy",
+  "price": 12.99,
+  "stock": 5,
+  "description": null
+}
+
+### Same book again: duplicate (409 once error mapping lands in commit 8)
+POST {{BookStore.Api_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "openLibraryKey": "/works/OL82563W",
+  "title": "Harry Potter and the Philosopher's Stone",
+  "author": "J. K. Rowling",
+  "genre": "Fantasy",
+  "price": 12.99
+}
