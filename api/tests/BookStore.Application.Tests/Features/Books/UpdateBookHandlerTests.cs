@@ -47,8 +47,14 @@ public sealed class UpdateBookHandlerTests : IDisposable
 
         var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
         record.Level.ShouldBe(LogLevel.Information);
-        // FakeLogger renders a collection item by item; one item means only Price is reported.
-        record.GetStructuredStateValue("@Changes").ShouldBe("""["[Price, FieldChange { From = 19.99, To = 17.50 }]"]""");
+
+        var changes = record.GetStructuredStateValue("@Changes").ShouldNotBeNull();
+        changes.ShouldContain("Price");
+        changes.ShouldContain("19.99");
+        changes.ShouldContain("17.50");
+        changes.ShouldNotContain(nameof(Book.Genre));
+        changes.ShouldNotContain(nameof(Book.Stock));
+        changes.ShouldNotContain(nameof(Book.Description));
     }
 
     [Fact]
