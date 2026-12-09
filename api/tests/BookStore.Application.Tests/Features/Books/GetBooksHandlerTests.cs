@@ -74,13 +74,13 @@ public sealed class GetBooksHandlerTests : IDisposable
     public async Task GetBooks_ReturnsRequestedPage_AndTotalCount()
     {
         await _database.AddAsync(
-            new BookBuilder().WithTitle("A").Build(),
-            new BookBuilder().WithTitle("B").Build(),
+            new BookBuilder().WithTitle("E").Build(),
             new BookBuilder().WithTitle("C").Build(),
+            new BookBuilder().WithTitle("A").Build(),
             new BookBuilder().WithTitle("D").Build(),
-            new BookBuilder().WithTitle("E").Build());
+            new BookBuilder().WithTitle("B").Build());
 
-        var result = await SendAsync(new GetBooksQuery(Page: 2, PageSize: 2));
+        var result = await SendAsync(new GetBooksQuery(Page: 2, PageSize: 2, SortBy: "title"));
 
         result.Items.Select(b => b.Title).ShouldBe(["C", "D"]);
         result.Page.ShouldBe(2);
@@ -89,14 +89,26 @@ public sealed class GetBooksHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task GetBooks_SortsByPriceDescending()
+    public async Task GetBooks_SortsPriceAsNumber_NotAsText()
     {
         await AddThreeBooksOrderedDifferentlyPerFieldAsync();
 
         var result = await SendAsync(new GetBooksQuery(SortBy: "price", SortDirection: "desc"));
 
-        // As text, "100" < "25" < "9.99", so this order only holds if price is sorted as a number.
-        result.Items.Select(b => b.Title).ShouldBe(["Alpha", "Charlie", "Bravo"]);
+        result.Items.Select(b => b.Price).ShouldBe([100m, 25m, 9.99m]);
+    }
+
+    [Fact]
+    public async Task GetBooks_SortsGenreByName()
+    {
+        await _database.AddAsync(
+            new BookBuilder().WithGenre(Genre.SciFi).Build(),
+            new BookBuilder().WithGenre(Genre.History).Build(),
+            new BookBuilder().WithGenre(Genre.Fantasy).Build());
+
+        var result = await SendAsync(new GetBooksQuery(SortBy: "genre"));
+
+        result.Items.Select(b => b.Genre).ShouldBe([Genre.Fantasy, Genre.History, Genre.SciFi]);
     }
 
     [Theory]
@@ -105,7 +117,6 @@ public sealed class GetBooksHandlerTests : IDisposable
     [InlineData("PublishedYear", new[] { "Bravo", "Alpha", "Charlie" })]
     [InlineData("price", new[] { "Bravo", "Charlie", "Alpha" })]
     [InlineData("stock", new[] { "Charlie", "Alpha", "Bravo" })]
-    [InlineData("genre", new[] { "Bravo", "Charlie", "Alpha" })] // by name: Fantasy, History, SciFi
     public async Task GetBooks_SortsAscendingByEachField(string sortBy, string[] expectedTitles)
     {
         await AddThreeBooksOrderedDifferentlyPerFieldAsync();
@@ -146,12 +157,12 @@ public sealed class GetBooksHandlerTests : IDisposable
     public void Dispose() => _database.Dispose();
 
     private Task AddThreeBooksOrderedDifferentlyPerFieldAsync() => _database.AddAsync(
+        new BookBuilder().WithTitle("Charlie").WithAuthor("Baker").WithPublishedYear(2005)
+            .WithPrice(25m).WithStock(1).WithGenre(Genre.History).Build(),
         new BookBuilder().WithTitle("Alpha").WithAuthor("Carter").WithPublishedYear(2001)
             .WithPrice(100m).WithStock(2).WithGenre(Genre.SciFi).Build(),
         new BookBuilder().WithTitle("Bravo").WithAuthor("Adams").WithPublishedYear(1999)
-            .WithPrice(9.99m).WithStock(3).WithGenre(Genre.Fantasy).Build(),
-        new BookBuilder().WithTitle("Charlie").WithAuthor("Baker").WithPublishedYear(2005)
-            .WithPrice(25m).WithStock(1).WithGenre(Genre.History).Build());
+            .WithPrice(9.99m).WithStock(3).WithGenre(Genre.Fantasy).Build());
 
     private async Task<PagedResult<BookDto>> SendAsync(GetBooksQuery query)
     {
