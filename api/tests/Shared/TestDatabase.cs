@@ -7,10 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace BookStore.Tests.Shared;
 
-/// <summary>
-/// A private in-memory SQLite database for one test, set up like production (audit timestamps from a fake clock).
-/// The connection stays open for the test's lifetime, because SQLite drops an in-memory database when it closes.
-/// </summary>
+// The connection stays open for the test's lifetime: SQLite drops an in-memory database when it closes.
 internal sealed class TestDatabase : IDisposable
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
@@ -22,9 +19,6 @@ internal sealed class TestDatabase : IDisposable
 
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero));
 
-    /// <summary>
-    /// Schema built from the model; no migrations, no sample books.
-    /// </summary>
     public static TestDatabase CreateWithSchema()
     {
         var database = new TestDatabase();
@@ -33,14 +27,8 @@ internal sealed class TestDatabase : IDisposable
         return database;
     }
 
-    /// <summary>
-    /// No schema at all: for tests that run the real migrations and seeding.
-    /// </summary>
-    public static TestDatabase CreateEmpty() => new();
+    public static TestDatabase CreateWithoutSchema() => new();
 
-    /// <summary>
-    /// A fresh context each time, so a handler never sees entities another context is still tracking.
-    /// </summary>
     public BookStoreDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<BookStoreDbContext>()

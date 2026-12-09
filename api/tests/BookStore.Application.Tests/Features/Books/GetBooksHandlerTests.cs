@@ -54,7 +54,7 @@ public sealed class GetBooksHandlerTests : IDisposable
     [Fact]
     public async Task GetBooks_SortsByPriceDescending()
     {
-        await AddSortingFixtureAsync();
+        await AddThreeBooksOrderedDifferentlyPerFieldAsync();
 
         var result = await SendAsync(new GetBooksQuery(SortBy: "price", SortDirection: "desc"));
 
@@ -71,7 +71,7 @@ public sealed class GetBooksHandlerTests : IDisposable
     [InlineData("genre", new[] { "Bravo", "Charlie", "Alpha" })] // by name: Fantasy, History, SciFi
     public async Task GetBooks_SortsAscendingByEachField(string sortBy, string[] expectedTitles)
     {
-        await AddSortingFixtureAsync();
+        await AddThreeBooksOrderedDifferentlyPerFieldAsync();
 
         var result = await SendAsync(new GetBooksQuery(SortBy: sortBy));
 
@@ -108,10 +108,7 @@ public sealed class GetBooksHandlerTests : IDisposable
 
     public void Dispose() => _database.Dispose();
 
-    /// <summary>
-    /// Three books whose order is different for almost every sort field.
-    /// </summary>
-    private Task AddSortingFixtureAsync() => _database.AddAsync(
+    private Task AddThreeBooksOrderedDifferentlyPerFieldAsync() => _database.AddAsync(
         new BookBuilder().WithTitle("Alpha").WithAuthor("Carter").WithPublishedYear(2001)
             .WithPrice(100m).WithStock(2).WithGenre(Genre.SciFi).Build(),
         new BookBuilder().WithTitle("Bravo").WithAuthor("Adams").WithPublishedYear(1999)
