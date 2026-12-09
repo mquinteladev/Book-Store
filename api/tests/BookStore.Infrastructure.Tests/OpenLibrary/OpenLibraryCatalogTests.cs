@@ -1,0 +1,186 @@
+using System.Net;
+using BookStore.Application.Common.Abstractions;
+using BookStore.Application.Common.Exceptions;
+using BookStore.Application.Features.Catalog.SearchCatalog;
+using BookStore.Infrastructure.OpenLibrary;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BookStore.Infrastructure.Tests.OpenLibrary;
+
+public sealed class OpenLibraryCatalogTests : IDisposable
+{
+    private const string UserAgent = "BookStoreTests/1.0 (+https://example.com/book-store)";
+
+    private readonly StubHttpMessageHandler _openLibrary = new();
+    private readonly ServiceProvider _services;
+
+    public OpenLibraryCatalogTests()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["OpenLibrary:BaseUrl"] = "https://openlibrary.org/",
+                ["OpenLibrary:CoversBaseUrl"] = "https://covers.openlibrary.org/",
+                ["OpenLibrary:UserAgent"] = UserAgent,
+                ["OpenLibrary:SearchLimit"] = "10",
+                ["OpenLibrary:AttemptTimeoutSeconds"] = "3",
+                ["OpenLibrary:TotalTimeoutSeconds"] = "8",
+                ["OpenLibrary:MaxRetryAttempts"] = "1",
+                ["OpenLibrary:RetryDelayMilliseconds"] = "1",
+            })
+            .Build();
+
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IConfiguration>(configuration)
+            // The real clock: the resilience pipeline takes its timers from this, and a fake one would never fire.
+            .AddSingleton(TimeProvider.System)
+            .AddOpenLibraryCatalog();
+        services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => _openLibrary));
+        _services = services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public async Task Search_MapsDocsToCatalogResults()
+    {
+        _openLibrary.RespondWith(HttpStatusCode.OK, await File.ReadAllTextAsync("OpenLibrary/Fixtures/search-dune.json"));
+
+        var result = await SearchAsync("dune");
+
+        result.TotalFound.ShouldBe(48461);
+        result.Items.Count.ShouldBe(10);
+        result.Items[0].ShouldBe(new CatalogResultDto(
+            OpenLibraryKey: "/works/OL893414W",
+            Title: "Dune",
+            Author: "Frank Herbert",
+            Isbn: "9789606232237",
+            PublishedYear: 1965,
+            CoverUrl: "https://covers.openlibrary.org/b/id/11481354-M.jpg"));
+    }
+
+    [Fact]
+    public async Task Search_JoinsMultipleAuthors()
+    {
+        _openLibrary.RespondWithDocs(new
+        {
+            key = "/works/OL19618275W",
+            title = "Dune: House Atreides",
+            author_name = new[] { "Brian Herbert", "Kevin J. Anderson" },
+        });
+
+        var result = await SearchAsync("house atreides");
+
+        result.Items.ShouldHaveSingleItem().Author.ShouldBe("Brian Herbert, Kevin J. Anderson");
+    }
+
+    [Fact]
+    public async Task Search_PicksFirstValidIsbn_AndDropsOutOfRangeYear()
+    {
+        _openLibrary.RespondWithDocs(new
+        {
+            key = "/works/OL1W",
+            title = "Some Book",
+            isbn = new[] { "12345", "978-0441013593", "044101359x", "9780441013593" },
+            first_publish_year = 3000,
+        });
+
+        var item = (await SearchAsync("some book")).Items.ShouldHaveSingleItem();
+
+        item.Isbn.ShouldBe("044101359X");
+        item.PublishedYear.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Search_BuildsCoverUrlFromCoverId_ElseIsbn_ElseNull()
+    {
+        _openLibrary.RespondWithDocs(
+            new { key = "/works/OL1W", title = "With cover id", cover_i = 42, isbn = new[] { "9780441013593" } },
+            new { key = "/works/OL2W", title = "With ISBN only", isbn = new[] { "9780441013593" } },
+            new { key = "/works/OL3W", title = "With neither" });
+
+        var result = await SearchAsync("covers");
+
+        result.Items.Select(item => item.CoverUrl).ShouldBe([
+            "https://covers.openlibrary.org/b/id/42-M.jpg",
+            "https://covers.openlibrary.org/b/isbn/9780441013593-M.jpg",
+            null,
+        ]);
+    }
+
+    [Fact]
+    public async Task Search_HandlesMissingFields()
+    {
+        _openLibrary.RespondWithDocs(new { key = "/works/OL1W", title = "Only a title" });
+
+        var item = (await SearchAsync("only a title")).Items.ShouldHaveSingleItem();
+
+        item.ShouldBe(new CatalogResultDto("/works/OL1W", "Only a title", OpenLibraryMapper.UnknownAuthor, null, null, null));
+    }
+
+    [Fact]
+    public async Task Search_SkipsResultsWithoutTitleOrKey()
+    {
+        _openLibrary.RespondWithDocs(
+            new { key = "/works/OL1W", title = "Kept" },
+            new { key = "/works/OL2W", title = "" },
+            new { title = "No key" });
+
+        var result = await SearchAsync("kept");
+
+        result.Items.Select(item => item.Title).ShouldBe(["Kept"]);
+    }
+
+    [Fact]
+    public async Task Search_SendsUserAgentAndLimit()
+    {
+        _openLibrary.RespondWithDocs();
+
+        await SearchAsync("the hobbit");
+
+        var request = _openLibrary.LastRequest.ShouldNotBeNull();
+        request.Headers.UserAgent.ToString().ShouldBe(UserAgent);
+        request.RequestUri!.Query.ShouldContain("q=the%20hobbit");
+        request.RequestUri.Query.ShouldContain("limit=10");
+    }
+
+    public static TheoryData<string> OutageCases => ["status 500", "timeout", "invalid JSON"];
+
+    [Theory]
+    [MemberData(nameof(OutageCases))]
+    public async Task Search_On500_Timeout_OrInvalidJson_ThrowsCatalogUnavailable(string outage)
+    {
+        switch (outage)
+        {
+            case "status 500":
+                _openLibrary.RespondWith(HttpStatusCode.InternalServerError, "");
+                break;
+            case "timeout":
+                // What HttpClient throws when a request times out without the caller cancelling.
+                _openLibrary.Throw(new TaskCanceledException("The request timed out."));
+                break;
+            case "invalid JSON":
+                _openLibrary.RespondWith(HttpStatusCode.OK, "<html>Service Unavailable</html>");
+                break;
+        }
+
+        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+    }
+
+    [Fact]
+    public async Task Search_WhenCallerCancels_RethrowsCancellation()
+    {
+        _openLibrary.NeverRespond();
+        using var closedDialog = new CancellationTokenSource();
+        await closedDialog.CancelAsync();
+
+        var exception = await Should.ThrowAsync<OperationCanceledException>(() => SearchAsync("dune", closedDialog.Token));
+
+        exception.ShouldNotBeOfType<CatalogUnavailableException>();
+    }
+
+    public void Dispose() => _services.Dispose();
+
+    private Task<CatalogSearchResult> SearchAsync(string query, CancellationToken cancellationToken = default) =>
+        _services.GetRequiredService<IBookCatalog>().SearchAsync(query, cancellationToken);
+}

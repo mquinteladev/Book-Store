@@ -1,0 +1,38 @@
+using BookStore.Application.Common.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
+
+namespace BookStore.Infrastructure.OpenLibrary;
+
+internal static class OpenLibraryServiceCollectionExtensions
+{
+    public static IServiceCollection AddOpenLibraryCatalog(this IServiceCollection services)
+    {
+        services.AddOptions<OpenLibraryOptions>()
+            .BindConfiguration(OpenLibraryOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddHttpClient<IBookCatalog, OpenLibraryCatalog>((serviceProvider, client) =>
+            {
+                var options = serviceProvider.GetRequiredService<IOptions<OpenLibraryOptions>>().Value;
+                client.BaseAddress = new Uri(options.BaseUrl);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+
+                // The resilience handler owns every timeout; a second one would give confusing errors.
+                client.Timeout = Timeout.InfiniteTimeSpan;
+            })
+            .AddStandardResilienceHandler()
+            .Configure((resilience, serviceProvider) =>
+            {
+                var options = serviceProvider.GetRequiredService<IOptions<OpenLibraryOptions>>().Value;
+                resilience.AttemptTimeout.Timeout = TimeSpan.FromSeconds(options.AttemptTimeoutSeconds);
+                resilience.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(options.TotalTimeoutSeconds);
+                resilience.Retry.MaxRetryAttempts = options.MaxRetryAttempts;
+                resilience.Retry.Delay = TimeSpan.FromMilliseconds(options.RetryDelayMilliseconds);
+            });
+
+        return services;
+    }
+}

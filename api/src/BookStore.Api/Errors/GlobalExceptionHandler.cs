@@ -23,6 +23,7 @@ internal sealed class GlobalExceptionHandler(
             DomainException => Problem(StatusCodes.Status400BadRequest, exception.Message),
             NotFoundException => Problem(StatusCodes.Status404NotFound, exception.Message),
             DuplicateBookException => Problem(StatusCodes.Status409Conflict, exception.Message),
+            CatalogUnavailableException => Problem(StatusCodes.Status503ServiceUnavailable, exception.Message),
             _ => Problem(StatusCodes.Status500InternalServerError, detail: null),
         };
 

@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "openLibraryKey": "/works/OL893414W",
+      "title": "Dune",
+      "author": "Frank Herbert",
+      "isbn": "9780441013593",
+      "publishedYear": 1965,
+      "coverUrl": "https://covers.openlibrary.org/b/id/11481354-M.jpg",
+      "alreadyInStore": true
+    },
+    {
+      "openLibraryKey": "/works/OL893461W",
+      "title": "Dune Messiah",
+      "author": "Frank Herbert",
+      "isbn": null,
+      "publishedYear": null,
+      "coverUrl": null,
+      "alreadyInStore": false
+    }
+  ],
+  "totalFound": 48461
+}

@@ -13,4 +13,12 @@ public static class DuplicateBookRule
         isbn is null
             ? book => book.OpenLibraryKey == openLibraryKey
             : book => book.OpenLibraryKey == openLibraryKey || book.Isbn == isbn;
+
+    /// <summary>
+    /// Every stored book that is the same book as at least one of the candidates, in one query.
+    /// </summary>
+    public static Expression<Func<Book, bool>> SameBookAsAny(
+        IReadOnlyCollection<string> openLibraryKeys,
+        IReadOnlyCollection<string> isbns) =>
+        book => openLibraryKeys.Contains(book.OpenLibraryKey) || (book.Isbn != null && isbns.Contains(book.Isbn));
 }

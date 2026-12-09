@@ -94,3 +94,11 @@ Content-Type: application/json
 
 ### Delete: 204
 DELETE {{BookStore.Api_HostAddress}}/api/books/{{bookId}}
+
+### Search the Open Library catalog (title, author or ISBN); alreadyInStore marks books the store has
+GET {{BookStore.Api_HostAddress}}/api/catalog/search?q=dune
+Accept: application/json
+
+### Search term too short: 400
+GET {{BookStore.Api_HostAddress}}/api/catalog/search?q=d
+Accept: application/json

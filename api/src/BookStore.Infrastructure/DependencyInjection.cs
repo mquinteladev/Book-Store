@@ -1,4 +1,5 @@
 using BookStore.Application.Common.Abstractions;
+using BookStore.Infrastructure.OpenLibrary;
 using BookStore.Infrastructure.Persistence;
 using BookStore.Infrastructure.Persistence.Interceptors;
 using BookStore.Infrastructure.Persistence.Queries;
@@ -31,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IBookStatistics, SqlBookStatistics>();
 
         services.AddHostedService<DatabaseInitializer>();
+
+        services.AddOpenLibraryCatalog();
 
         return services;
     }

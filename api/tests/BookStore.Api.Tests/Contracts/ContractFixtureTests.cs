@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using BookStore.Application.Features.Catalog.SearchCatalog;
 using BookStore.Domain.Books;
 
 namespace BookStore.Api.Tests.Contracts;
@@ -18,12 +19,14 @@ public sealed partial class ContractFixtureTests
     [InlineData("validation-problem.json")]
     [InlineData("problem-404.json")]
     [InlineData("problem-409.json")]
+    [InlineData("catalog-search.json")]
+    [InlineData("problem-503.json")]
     public async Task ContractFixtures_MatchRealResponses(string fileName)
     {
         using var factory = new BookStoreApiFactory();
         using var client = factory.CreateClient();
 
-        using var response = await SendRequestBehindAsync(fileName, client);
+        using var response = await SendRequestBehindAsync(fileName, client, factory.Catalog);
         var body = (await response.Content.ReadFromJsonAsync<JsonNode>()).ShouldNotBeNull();
 
         ContractFile.ShouldMatch(fileName, ReplaceGeneratedValues(body));
@@ -51,12 +54,17 @@ public sealed partial class ContractFixtureTests
             ["maxPrice"] = BookRules.MaxPrice,
             ["priceDecimals"] = BookRules.PriceDecimals,
             ["maxStock"] = BookRules.MaxStock,
+            ["minSearchLength"] = SearchCatalogValidator.MinQueryLength,
+            ["maxSearchLength"] = SearchCatalogValidator.MaxQueryLength,
         };
 
         ContractFile.ShouldMatch("book-rules.json", rules);
     }
 
-    private static async Task<HttpResponseMessage> SendRequestBehindAsync(string fileName, HttpClient client)
+    private static async Task<HttpResponseMessage> SendRequestBehindAsync(
+        string fileName,
+        HttpClient client,
+        FakeBookCatalog catalog)
     {
         switch (fileName)
         {
@@ -80,6 +88,23 @@ public sealed partial class ContractFixtureTests
             case "problem-409.json":
                 (await PostWebAddBookRequestAsync(client)).Dispose();
                 return await PostWebAddBookRequestAsync(client);
+            case "catalog-search.json":
+                catalog.Result = new CatalogSearchResult(
+                    [
+                        new CatalogResultDto(
+                            "/works/OL893414W",
+                            "Dune",
+                            "Frank Herbert",
+                            "9780441013593",
+                            1965,
+                            "https://covers.openlibrary.org/b/id/11481354-M.jpg"),
+                        new CatalogResultDto("/works/OL893461W", "Dune Messiah", "Frank Herbert", null, null, null),
+                    ],
+                    TotalFound: 48461);
+                return await client.GetAsync("/api/catalog/search?q=dune");
+            case "problem-503.json":
+                catalog.IsDown = true;
+                return await client.GetAsync("/api/catalog/search?q=dune");
             default:
                 throw new ArgumentOutOfRangeException(nameof(fileName), fileName, "No request is defined for this contract file.");
         }

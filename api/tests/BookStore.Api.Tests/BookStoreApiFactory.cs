@@ -1,3 +1,4 @@
+using BookStore.Application.Common.Abstractions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -9,9 +10,9 @@ namespace BookStore.Api.Tests;
 
 /// <summary>
 /// The real API on its own named in-memory database, so no test sees another test's books.
-/// Startup runs the real migrations and seeding.
+/// Startup runs the real migrations and seeding. Open Library is replaced by <see cref="Catalog"/>: no network calls.
 /// </summary>
-public sealed class BookStoreApiFactory : WebApplicationFactory<Program>
+internal sealed class BookStoreApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _connectionString = $"Data Source=test-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
     private readonly SqliteConnection _keepAlive;
@@ -25,10 +26,14 @@ public sealed class BookStoreApiFactory : WebApplicationFactory<Program>
 
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero));
 
+    public FakeBookCatalog Catalog { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:BookStore", _connectionString);
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        builder.ConfigureTestServices(services => services
+            .AddSingleton<TimeProvider>(Clock)
+            .AddSingleton<IBookCatalog>(Catalog));
     }
 
     protected override void Dispose(bool disposing)

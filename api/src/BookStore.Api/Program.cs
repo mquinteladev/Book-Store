@@ -32,5 +32,6 @@ app.UseStatusCodePages();
 
 app.MapGet("/", () => "Book Store API");
 app.MapBookEndpoints();
+app.MapCatalogEndpoints();
 
 app.Run();
