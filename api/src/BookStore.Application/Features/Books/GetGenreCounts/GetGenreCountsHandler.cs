@@ -10,15 +10,7 @@ public sealed class GetGenreCountsHandler(IBookStatistics statistics)
     public async Task<IReadOnlyList<GenreCountDto>> Handle(GetGenreCountsQuery query, CancellationToken cancellationToken)
     {
         var rows = await statistics.GetGenreCountsAsync(cancellationToken);
-
-        var countsByGenre = new Dictionary<Genre, int>();
-        foreach (var row in rows)
-        {
-            if (GenreParser.TryParse(row.Genre, out var genre))
-            {
-                countsByGenre[genre] = row.Count;
-            }
-        }
+        var countsByGenre = rows.ToDictionary(row => Enum.Parse<Genre>(row.Genre), row => row.Count);
 
         // The SQL only returns genres that have books; the genre dropdown needs every genre, in enum order.
         return Enum.GetValues<Genre>()
