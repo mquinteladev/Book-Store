@@ -81,6 +81,18 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         result.Items.ShouldHaveSingleItem().Author.ShouldBe("Brian Herbert, Kevin J. Anderson");
     }
 
+    [Theory]
+    [InlineData(new[] { "Frank Herbert", " ", "" }, "Frank Herbert")]
+    [InlineData(new[] { " " }, OpenLibraryMapper.UnknownAuthor)]
+    public async Task Search_LeavesOutBlankAuthorNames(string[] authors, string expected)
+    {
+        _openLibrary.RespondWithDocs(new { key = "/works/OL1W", title = "Dune", author_name = authors });
+
+        var result = await SearchAsync("dune");
+
+        result.Items.ShouldHaveSingleItem().Author.ShouldBe(expected);
+    }
+
     [Fact]
     public async Task Search_PicksFirstValidIsbn_AndDropsOutOfRangeYear()
     {
@@ -126,11 +138,12 @@ public sealed class OpenLibraryCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task Search_SkipsResultsWithoutTitleOrKey()
+    public async Task Search_SkipsResultsThatCouldNotBeAdded()
     {
         _openLibrary.RespondWithDocs(
             new { key = "/works/OL1W", title = "Kept" },
             new { key = "/works/OL2W", title = "" },
+            new { key = "/books/OL3M", title = "Edition key, not a work" },
             new { title = "No key" });
 
         var result = await SearchAsync("kept");

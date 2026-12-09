@@ -13,7 +13,7 @@ internal static class OpenLibraryMapper
     public static CatalogSearchResult ToSearchResult(OpenLibrarySearchResponse response, int currentYear)
     {
         var items = response.Docs
-            .Where(doc => !string.IsNullOrWhiteSpace(doc.Key) && !string.IsNullOrWhiteSpace(doc.Title))
+            .Where(doc => doc.Key is not null && BookRules.IsOpenLibraryWorkKey(doc.Key) && !string.IsNullOrWhiteSpace(doc.Title))
             .Select(doc => ToCatalogResult(doc, currentYear))
             .ToList();
 
@@ -33,8 +33,11 @@ internal static class OpenLibraryMapper
             BuildCoverUrl(doc.CoverI, isbn));
     }
 
-    private static string JoinAuthors(IReadOnlyList<string>? authors) =>
-        authors is { Count: > 0 } ? string.Join(", ", authors) : UnknownAuthor;
+    private static string JoinAuthors(IReadOnlyList<string>? authors)
+    {
+        var names = authors?.Where(name => !string.IsNullOrWhiteSpace(name)).ToList() ?? [];
+        return names.Count > 0 ? string.Join(", ", names) : UnknownAuthor;
+    }
 
     // Uppercased so "x" and "X" can't be stored as two different ISBNs.
     private static string? FirstValidIsbn(IReadOnlyList<string>? isbns) =>

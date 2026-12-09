@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace BookStore.Domain.Books;
 
 /// <summary>
 /// Every limit for a book, in one place. Validators, domain guards and the database mapping all read from here,
 /// so no number is written twice.
 /// </summary>
-public static class BookRules
+public static partial class BookRules
 {
     public const int MaxTitleLength = 300;
     public const int MaxAuthorLength = 300;
@@ -30,4 +32,13 @@ public static class BookRules
     /// Allows next year because publishers announce books before they are released.
     /// </summary>
     public static bool IsValidPublishedYear(int year, int currentYear) => year >= 0 && year <= currentYear + 1;
+
+    /// <summary>
+    /// A work key such as "/works/OL45804W": the catalog only offers these, and adding a book only accepts these.
+    /// </summary>
+    public static bool IsOpenLibraryWorkKey(string key) => WorkKeyPattern().IsMatch(key);
+
+    // \z, not $: $ also matches before a final line break.
+    [GeneratedRegex(@"^/works/OL[0-9]+W\z")]
+    private static partial Regex WorkKeyPattern();
 }

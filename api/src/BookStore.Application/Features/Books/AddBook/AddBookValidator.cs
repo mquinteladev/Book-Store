@@ -5,14 +5,11 @@ namespace BookStore.Application.Features.Books.AddBook;
 
 public sealed class AddBookValidator : AbstractValidator<AddBookCommand>
 {
-    // \z, not $: $ also matches before a final line break.
-    private const string OpenLibraryWorkKeyPattern = @"^/works/OL[0-9]+W\z";
-
     public AddBookValidator(TimeProvider timeProvider)
     {
         RuleFor(x => x.OpenLibraryKey)
             .NotEmpty()
-            .Matches(OpenLibraryWorkKeyPattern)
+            .Must(key => key is not null && BookRules.IsOpenLibraryWorkKey(key))
             .WithMessage("'{PropertyName}' must be an Open Library work key such as '/works/OL45804W'.");
 
         RuleFor(x => x.Title).NotEmpty().MaximumLength(BookRules.MaxTitleLength);
