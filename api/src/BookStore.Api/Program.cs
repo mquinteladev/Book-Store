@@ -7,6 +7,8 @@ using BookStore.Application.Common.Correlation;
 using BookStore.Infrastructure;
 using Serilog;
 
+const string OpenCorsPolicy = "Open";
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSerilog((services, logger) => logger
@@ -26,6 +28,15 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RespectNullableAnnotations = true;
 });
 
+builder.Services.AddOpenApi();
+
+// Any origin, so the web client works from any dev port. Production would list its origins in config (README).
+builder.Services.AddCors(options => options.AddPolicy(OpenCorsPolicy, policy => policy
+    .AllowAnyOrigin()
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .WithExposedHeaders(CorrelationContext.HeaderName)));
+
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
     context.ProblemDetails.Extensions["correlationId"] = CorrelationContext.Id);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -37,11 +48,14 @@ var app = builder.Build();
 
 // Order matters; see README, "Request pipeline".
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseCors(OpenCorsPolicy);
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-app.MapGet("/", () => "Book Store API");
+app.MapOpenApi();
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Book Store API"));
+app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 app.MapBookEndpoints();
 app.MapCatalogEndpoints();
 
