@@ -87,17 +87,20 @@ public sealed class BookEndpointsTests : IDisposable
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict);
     }
 
-    [Fact]
-    public async Task PutBook_WithoutStock_Returns400()
+    [Theory]
+    [InlineData("stock")]
+    [InlineData("description")]
+    public async Task PutBook_WithoutARequiredField_Returns400AndChangesNothing(string missingField)
     {
         var book = await FirstBookAsync();
-        var request = new JsonObject { ["genre"] = "History", ["price"] = 5.00, ["description"] = null };
+        var request = new JsonObject { ["genre"] = "History", ["price"] = 5.00, ["stock"] = 7, ["description"] = "New" };
+        request.Remove(missingField);
 
         var response = await _client.PutAsJsonAsync($"/api/books/{book["id"]}", request);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
         var unchanged = await _client.GetFromJsonAsync<JsonObject>($"/api/books/{book["id"]}");
-        unchanged!["stock"]!.GetValue<int>().ShouldBe(book["stock"]!.GetValue<int>());
+        unchanged!.ToJsonString().ShouldBe(book.ToJsonString());
     }
 
     [Fact]
