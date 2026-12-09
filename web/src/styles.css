@@ -1,0 +1,25 @@
+/*
+ * Global styles. Components use Tailwind utilities and PrimeNG tokens only.
+ *
+ * Layer order: PrimeNG's component styles sit above Tailwind's reset (base) and below Tailwind's utilities, so a
+ * utility class always wins over a PrimeNG default without `!important`. Declared before the imports so it is the
+ * first layer statement the browser sees.
+ */
+@layer theme, base, primeng, components, utilities;
+
+@import 'tailwindcss';
+/* PrimeNG design tokens as Tailwind utilities (bg-primary, text-muted-color, border-surface…), Tailwind 4 entry point. */
+@import 'tailwindcss-primeui';
+@import 'primeicons/primeicons.css';
+
+/* WCAG 2.3.3: no dialog or toast animations for people who asked their system for less motion.
+ * The only `!important` in the app: it has to beat every component's own animation rules. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

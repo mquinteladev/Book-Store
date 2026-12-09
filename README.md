@@ -1,7 +1,7 @@
 # Book Store
 
 A small book store: a .NET 10 Web API (`/api`) that manages books in SQLite and searches Open Library, plus a web client
-(`/web`, not built yet). Shared response contracts live in `/contracts`.
+(`/web`, Angular 21, in progress). Shared response contracts live in `/contracts`.
 
 ## Run the API
 
@@ -16,6 +16,19 @@ dotnet run --project api/src/BookStore.Api
   per genre. Data survives restarts.
 - To start over, stop the API and delete `api/src/BookStore.Api/bookstore.db`.
 - It runs on plain HTTP, so a fresh clone works without a development certificate.
+
+## Run the web client
+
+Prerequisite: [Node.js 24 LTS](https://nodejs.org/) (any version Angular 21 supports: 20.19+, 22.12+ or 24+). Start the
+API first.
+
+```bash
+cd web
+npm ci
+npm start
+```
+
+The web client opens on **http://localhost:4200** and calls the API on http://localhost:5080.
 
 ## Test the API
 
