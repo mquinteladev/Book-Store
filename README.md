@@ -1,15 +1,91 @@
 # Book Store
 
-A small book store: a .NET 10 Web API (`/api`) that manages books in SQLite and searches Open Library, plus a web client (`/web`, coming later).
+A small book store: a .NET 10 Web API (`/api`) that manages books in SQLite and searches Open Library, plus a web client
+(`/web`, not built yet). Shared response contracts live in `/contracts`.
 
 ## Run the API
 
-Prerequisite: [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Prerequisite: the [.NET 10 SDK](https://dotnet.microsoft.com/download). No database server and no API keys are needed.
 
 ```bash
 dotnet run --project api/src/BookStore.Api
 ```
 
-The API listens on http://localhost:5080.
+- The API listens on **http://localhost:5080** and opens on Swagger UI (`/swagger`).
+- The first run creates `api/src/BookStore.Api/bookstore.db`, applies the migrations, and adds 8 sample books, one
+  per genre. Data survives restarts.
+- To start over, stop the API and delete `api/src/BookStore.Api/bookstore.db`.
+- It runs on plain HTTP, so a fresh clone works without a development certificate.
 
-Style check: `dotnet format api/BookStore.slnx --verify-no-changes`.
+## Test the API
+
+```bash
+dotnet test api/BookStore.slnx
+dotnet format api/BookStore.slnx --verify-no-changes
+```
+
+The tests need no network: Open Library is replaced by a stub, and each test gets its own in-memory SQLite database.
+
+## Configuration
+
+Settings are in `api/src/BookStore.Api/appsettings.json`; any of them can be overridden with an environment variable.
+
+| Environment variable | Default | Purpose |
+|---|---|---|
+| `ConnectionStrings__BookStore` | `Data Source=bookstore.db` | SQLite file, resolved against the API project folder |
+| `OpenLibrary__BaseUrl` | `https://openlibrary.org/` | Open Library address |
+| `OpenLibrary__SearchLimit` | `10` | Results per search |
+| `OpenLibrary__AttemptTimeoutSeconds` | `3` | Time limit for one attempt |
+| `OpenLibrary__TotalTimeoutSeconds` | `8` | Time limit for a whole search, retries included |
+| `OpenLibrary__MaxRetryAttempts` | `2` | Retries after a failed attempt |
+| `OpenLibrary__RetryDelayMilliseconds` | `500` | First retry delay; later retries wait longer |
+
+`OpenLibrary__UserAgent` identifies the app to Open Library and has a working default. The Open Library settings are
+checked at startup, so a bad value stops the API at once instead of failing on the first search.
+
+## Endpoints
+
+| Method and route | Purpose | Success | Errors |
+|---|---|---|---|
+| `GET /api/books?genre=&page=&pageSize=&sortBy=&sortDirection=` | List books, paged and sorted | 200 | 400 |
+| `GET /api/books/{id}` | Get one book | 200 | 404 |
+| `GET /api/books/genres` | Count books per genre | 200 | none |
+| `POST /api/books` | Add a book picked from a catalog search | 201 | 400, 409 |
+| `PUT /api/books/{id}` | Change genre, price, stock, and description | 200 | 400, 404 |
+| `DELETE /api/books/{id}` | Remove a book | 204 | 404 |
+| `GET /api/catalog/search?q=` | Search Open Library by title, author, or ISBN | 200 | 400, 503 |
+
+Errors are [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457) with a `correlationId`; validation errors list each
+field by its JSON name. Swagger UI lists every route and parameter.
+
+The hand-written SQL query (books per genre) is in
+`api/src/BookStore.Infrastructure/Persistence/Queries/SqlBookStatistics.cs`.
+
+## Trade-offs and decisions
+
+- **Clean Architecture with vertical slices.** Four projects keep dependencies pointing inward; inside Application, each
+  use case has its own folder. Architecture tests check the rules that project references can't.
+- **No repository in the API.** `DbContext` is already a unit of work and a repository; Application uses it through an
+  interface and never sees SQLite. The web client will use the Repository pattern, because its data source is HTTP.
+- **MediatR is pinned to 12.5.0**, the last Apache-2.0 version, which has everything used here. As the spec notes, later
+  versions need a commercial license for larger organizations.
+- **Adding a book trusts the catalog result the client sends back**, after validating it like any other input. Saving
+  never calls Open Library, so it works while Open Library is down; the cost is that a client could change a title before
+  saving.
+- **Open Library gets 3 s per attempt and 8 s in total.** Most searches take under 2.5 s. When Open Library is slow on a
+  query it hasn't cached, the search ends with a 503 that asks the user to try again in a moment. A second search is
+  usually fast, because Open Library has cached the query by then.
+- **Prices are stored as SQLite `REAL`**, because EF Core can't sort a SQLite `decimal`. Prices have at most 2 decimals
+  and no arithmetic runs in SQL, so they read back exactly.
+- **The description is typed in by hand.** The spec accepts a manual description, and fetching it would add an Open
+  Library call each time a book is added.
+
+## What I'd do next
+
+- Fetch the description from Open Library's work endpoint, which returns it either as text or as an object.
+- Page through catalog results; only the first page (10 results by default) is shown today.
+- Re-fetch the chosen book by its key on save, instead of trusting the client's copy.
+- Add optimistic concurrency to edits; today the last save wins.
+- Store prices as integer cents if they are ever added up in SQL.
+- Add an audit table with user names once there is a login.
+- For production, allow only known CORS origins and show Swagger UI only in Development.

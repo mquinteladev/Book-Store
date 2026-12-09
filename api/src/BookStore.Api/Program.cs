@@ -33,7 +33,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddOpenApi();
 
-// Any origin, so the web client works from any dev port. Production would list its origins in config (README).
+// Any origin, so the web client works from any dev port. Production would list its origins in config.
 builder.Services.AddCors(options => options.AddPolicy(OpenCorsPolicy, policy => policy
     .AllowAnyOrigin()
     .AllowAnyHeader()
@@ -49,7 +49,7 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 
 var app = builder.Build();
 
-// Order matters; see README, "Request pipeline".
+// Order matters: the correlation id comes first, so every later log line carries it.
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseCors(OpenCorsPolicy);
 app.UseSerilogRequestLogging();
