@@ -12,7 +12,7 @@ Prerequisite: the [.NET 10 SDK](https://dotnet.microsoft.com/download). No datab
 dotnet run --project api/src/BookStore.Api
 ```
 
-- The API listens on **http://localhost:5080** and opens on Swagger UI (`/swagger`).
+- The API listens on **http://localhost:5080** and opens on Swagger UI (`/swagger`, served only in Development).
 - The first run creates `api/src/BookStore.Api/bookstore.db`, applies the migrations, and adds 8 sample books, one
   per genre. Data survives restarts.
 - To start over, stop the API and delete `api/src/BookStore.Api/bookstore.db`.
@@ -132,7 +132,7 @@ The hand-written SQL query (books per genre) is in
 - Add optimistic concurrency to edits; today the last save wins.
 - Store prices as integer cents if they are ever added up in SQL.
 - Add an audit table with user names once there is a login.
-- For production, allow only known CORS origins and show Swagger UI only in Development.
+- For production, allow only known CORS origins.
 - Keep the genre filter, page and sort in the URL, so a view can be bookmarked and shared.
 - Move the forms to Angular's Signal Forms once they are stable.
 - Generate the web client's DTOs from the OpenAPI document.

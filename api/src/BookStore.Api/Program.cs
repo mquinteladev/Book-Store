@@ -60,9 +60,14 @@ app.UseStatusCodePages();
 // After status code pages, so a 429 gets the same problem details body as every other error.
 app.UseRateLimiter();
 
-app.MapOpenApi();
-app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Book Store API"));
-app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+// Development only: in production the API map and a UI that can call every write endpoint would be public.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Book Store API"));
+    app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+}
+
 app.MapBookEndpoints();
 app.MapCatalogEndpoints();
 
