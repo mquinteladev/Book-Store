@@ -37,6 +37,9 @@ const CONFIRM_DIALOG_PT = {
 
 type BookAction = 'edit' | 'delete';
 
+/** Longer than the delete confirm's open and close animations (about 0.5 s each). */
+const CONFIRM_SETTLE_MS = 1_500;
+
 /**
  * The page's main content: the "Books" heading, the toolbar and the grid, plus the add and edit dialogs, the delete
  * confirmation and the toasts. A dialog exists only while it is open. Toasts and the confirmation live here, so
@@ -126,6 +129,7 @@ export class Body {
     this.removingId.set(book.id);
     // The row's buttons are disabled while the delete runs.
     this.afterRender(() => this.focusHeading());
+    this.keepFocusOutOfClosingConfirm();
     const outcome = await this.manage.remove(book.id);
     this.removingId.set(null);
 
@@ -165,6 +169,22 @@ export class Body {
   private hiddenByFilter(genre: Book['genre']): boolean {
     const filter = this.bookList.genre();
     return filter !== null && filter !== genre;
+  }
+
+  /**
+   * PrimeNG focuses the confirm's first button when its opening animation ends, even if Delete was pressed before
+   * that. The button then disappears and the focus falls to the page. Until the confirm has gone, focus that lands
+   * in it goes back to the heading.
+   */
+  private keepFocusOutOfClosingConfirm(): void {
+    const document = this.host.nativeElement.ownerDocument;
+    const backToHeading = (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target.closest('.p-confirmdialog')) {
+        this.focusHeading();
+      }
+    };
+    document.addEventListener('focusin', backToHeading);
+    setTimeout(() => document.removeEventListener('focusin', backToHeading), CONFIRM_SETTLE_MS);
   }
 
   /** The "Books" heading is always there, so it is where the focus goes when its button is gone. */

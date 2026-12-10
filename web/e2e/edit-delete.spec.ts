@@ -59,3 +59,25 @@ test('edits a book and deletes another after a confirmation, and the focus lands
   await expect(page.getByRole('heading', { name: 'Books' })).toBeFocused();
   expect(await totalBooks(api)).toBe(total - 1);
 });
+
+test('a delete confirmed before the confirm has finished opening still leaves the focus on the heading', async ({
+  page,
+  api,
+}) => {
+  const deleted = await api.addTitled(`0 Fast ${uniqueTerm()}`);
+  await page.goto('/');
+  const confirm = page.getByRole('alertdialog', { name: 'Delete book' });
+  const heading = page.getByRole('heading', { name: 'Books' });
+
+  await page.getByRole('button', { name: `Delete ${deleted.title}` }).click();
+  await expect(confirm).toBeVisible();
+  // A quick user: Delete is pressed while the confirm is still fading in, before PrimeNG has focused Cancel.
+  await page.waitForTimeout(200);
+  await confirm.getByRole('button', { name: 'Delete' }).click();
+
+  await expect(page.getByText(`'${deleted.title}' deleted.`)).toBeVisible();
+  await expect(heading).toBeFocused();
+  // PrimeNG's late focus would land about half a second after the confirm opened, so check again after that.
+  await page.waitForTimeout(1_000);
+  await expect(heading).toBeFocused();
+});
