@@ -23,7 +23,9 @@
         <label for="catalog-search" class="font-medium">Search Open Library</label>
         <p-iconfield>
           <p-inputicon class="pi pi-search" />
-          <!-- type="text", not "search": there Esc would clear the box and close the dialog. -->
+          <!-- type="text", not "search": there Esc would clear the box and close the dialog.
+               autofocus is right here: a dialog moves the focus to its first field (WAI-ARIA dialog pattern). -->
+          <!-- eslint-disable @angular-eslint/template/no-autofocus -->
           <input
             #searchBox
             id="catalog-search"
@@ -38,6 +40,7 @@
             (input)="onTermInput($event)"
             (keydown.enter)="search.searchNow()"
           />
+          <!-- eslint-enable @angular-eslint/template/no-autofocus -->
         </p-iconfield>
         <small id="catalog-search-hint" class="text-sm text-surface-600">
           Title, author or ISBN. At least {{ minSearchLength }} characters.

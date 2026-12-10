@@ -44,7 +44,7 @@ npm test                          # unit and component tests
 npx playwright install chromium   # once
 npm run e2e                       # end-to-end tests
 npm run e2e:live                  # optional: one test against the real Open Library
-npm run verify                    # format check, unit tests, build, end-to-end tests
+npm run verify                    # format check, lint, unit tests, build, end-to-end tests
 ```
 
 End-to-end tests need the .NET 10 SDK too: they start a fake Open Library, the API (with a new SQLite file per run) and

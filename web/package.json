@@ -14,7 +14,8 @@
     "e2e:ui": "playwright test --ui",
     "e2e:stack": "node e2e/stack.mjs",
     "e2e:live": "playwright test -c playwright.live.config.ts",
-    "verify": "npm run format:check && npm test && npm run build && npm run e2e"
+    "lint": "ng lint",
+    "verify": "npm run format:check && npm run lint && npm test && npm run build && npm run e2e"
   },
   "private": true,
   "packageManager": "npm@11.6.2",
@@ -41,15 +42,19 @@
     "@angular/cli": "21.2.32",
     "@angular/compiler-cli": "21.2.27",
     "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
     "@testing-library/angular": "19.6.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/user-event": "14.6.1",
     "@types/node": "24.19.4",
     "@vitest/coverage-v8": "4.1.12",
+    "angular-eslint": "21.4.0",
+    "eslint": "10.16.0",
     "jsdom": "28.1.0",
     "prettier": "3.10.2",
     "typescript": "5.9.3",
+    "typescript-eslint": "8.59.2",
     "vitest": "4.1.12"
   },
   "engines": {
