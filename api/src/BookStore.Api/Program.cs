@@ -53,6 +53,7 @@ var app = builder.Build();
 
 // Order matters: the correlation id comes first, so every later log line carries it.
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseCors(OpenCorsPolicy);
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
