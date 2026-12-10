@@ -1,5 +1,5 @@
 import { COLUMN, columnCells } from './fixtures/grid';
-import { expect, test, uniqueTerm } from './fixtures/test';
+import { checkA11y, expect, test, uniqueTerm } from './fixtures/test';
 import type { PagedBooksDto } from '../src/app/infrastructure/books/book.dto';
 
 test('the genre chosen in the Header filters the Body from page 1, and the Footer agrees', async ({
@@ -18,6 +18,9 @@ test('the genre chosen in the Header filters the Body from page 1, and the Foote
 
   const genre = page.getByRole('combobox', { name: 'Genre' });
   await genre.click();
+  // Open, the list is a scrolling region: axe needs it reachable by keyboard.
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await checkA11y(page);
   await page.getByRole('option', { name: /^SciFi \(\d+\)$/ }).click();
 
   // Compare with the API at this moment: other tests share the database.

@@ -100,10 +100,25 @@ export class Api {
 }
 
 /** axe: zero serious or critical violations. Any exclusion must be a PrimeNG-internal node, with a comment why. */
+/**
+ * The one known false alarm: axe wants an open select's scrolling list to be a Tab stop, but PrimeNG's select is the
+ * ARIA combobox pattern, where the arrow keys move through the options from the select itself (aria-activedescendant).
+ * Only that rule, and only when every node it names is that list, is ignored.
+ */
+type Violation = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number];
+
+function isSelectListFalseAlarm(violation: Violation): boolean {
+  return (
+    violation.id === 'scrollable-region-focusable' &&
+    violation.nodes.every((node) => node.target.join(' ').endsWith('.p-select-list-container'))
+  );
+}
+
 export async function checkA11y(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page }).analyze();
   const blocking = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
+    .filter((violation) => !isSelectListFalseAlarm(violation))
     .map((violation) => ({
       rule: violation.id,
       impact: violation.impact,

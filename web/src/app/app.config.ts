@@ -8,6 +8,7 @@ import { environment } from '../environments/environment';
 /**
  * Aura with a darker primary: Aura's emerald-500 with white text is 2.54:1 and fails WCAG 1.4.3 / 1.4.11.
  * Emerald-700 with white text is about 5.5:1. The focus ring is 2 px so it is visible on every surface.
+ * Error messages: Aura's red-600 on the message's red-50 tint is 4.45:1, just under 4.5:1; red-700 is about 6:1.
  */
 const BookStorePreset = definePreset(Aura, {
   semantic: {
@@ -19,6 +20,19 @@ const BookStorePreset = definePreset(Aura, {
           contrastColor: '#ffffff',
           hoverColor: '{primary.800}',
           activeColor: '{primary.900}',
+        },
+      },
+    },
+  },
+  components: {
+    message: {
+      colorScheme: {
+        light: {
+          error: {
+            color: '{red.700}',
+            outlined: { color: '{red.700}' },
+            simple: { color: '{red.700}' },
+          },
         },
       },
     },

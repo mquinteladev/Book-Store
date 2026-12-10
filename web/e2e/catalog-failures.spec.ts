@@ -1,5 +1,5 @@
 import { searchToAdd } from './fixtures/add-book';
-import { expect, stubResults, test, uniqueTerm } from './fixtures/test';
+import { checkA11y, expect, stubResults, test, uniqueTerm } from './fixtures/test';
 
 const UNAVAILABLE = 'Open Library is unavailable right now. Please try again in a moment.';
 
@@ -13,6 +13,8 @@ test('a failed search says Open Library is unavailable, and Try again recovers',
   const alert = step1.getByRole('alert');
   await expect(alert).toContainText(UNAVAILABLE);
   await expect(alert).not.toContainText("Can't reach");
+  // The error text must keep its contrast on the message's tinted background.
+  await checkA11y(page);
 
   // Down for one API request, then up.
   const flaky = uniqueTerm('__flaky');
