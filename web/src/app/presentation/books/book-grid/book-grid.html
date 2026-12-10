@@ -71,7 +71,8 @@
           <td [class]="fromSm">
             <app-cover-image [src]="book.coverUrl" width="40" height="60" />
           </td>
-          <td>
+          <!-- wrap-anywhere: a title or author with no spaces wraps instead of widening the table. -->
+          <td class="wrap-anywhere">
             <span class="font-medium">{{ book.title }}</span>
             <span class="block text-sm text-surface-600 md:hidden">
               {{ book.author }} · {{ book.genre }}
@@ -80,7 +81,7 @@
               <p-tag class="mt-1 md:hidden" severity="danger" value="Out of stock" />
             }
           </td>
-          <td [class]="fromMd">{{ book.author }}</td>
+          <td class="wrap-anywhere" [class]="fromMd">{{ book.author }}</td>
           <td [class]="fromMd">{{ book.publishedYear ?? '—' }}</td>
           <td [class]="fromMd"><p-tag severity="secondary" [value]="book.genre" /></td>
           <td class="text-right whitespace-nowrap">{{ book.price | currency: 'USD' }}</td>

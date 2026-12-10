@@ -55,3 +55,16 @@ test('sorts titles without regard to case and prices as numbers', async ({ page,
 
   await checkA11y(page);
 });
+
+test('a title with no spaces wraps instead of pushing the columns and row actions off screen', async ({
+  page,
+  api,
+}) => {
+  // Titles starting with "0" sort first; 280 characters is within the 300 the API accepts.
+  const book = await api.addTitled(`0${'X'.repeat(270)}${uniqueTerm()}`.slice(0, 280));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+
+  await expect(page.getByRole('button', { name: `Delete ${book.title}` })).toBeInViewport();
+  await expect(page.getByRole('columnheader', { name: /Stock/ })).toBeInViewport();
+});
