@@ -123,6 +123,31 @@ The hand-written SQL query (books per genre) is in
 - **The web client mirrors the API's limits** for instant feedback, and a test compares them with a file the API
   generates, so the two can't drift apart.
 
+## Security
+
+The API is built to run on a developer's machine for this assessment. What it already does, and what a deployment
+would add:
+
+- **No login, by design.** The spec leaves authentication out, so anyone who can reach the port can add, edit and
+  delete books. A deployment would put the write endpoints behind authentication, for example JWT bearer tokens with
+  `RequireAuthorization()`.
+- **CORS allows any origin**, so the web client works from any local port. It also means any page open in the same
+  browser could call the API while it runs; a deployment would list its origins in configuration.
+- **Limits:** every field has a length limit, titles and authors can't contain control characters, each client gets
+  600 requests and 30 searches a minute, and an Open Library response is read up to 1 MB.
+- **HTTPS:** the API speaks plain HTTP on localhost. A deployment would end TLS at a reverse proxy, add
+  `UseForwardedHeaders` and turn on HSTS. Every response already sends `nosniff` and `frame-ancestors 'none'`.
+- **Swagger UI and the OpenAPI document** are served only in Development.
+- **The client's copy of a book is trusted.** The API stores the title, author and cover sent with an Open Library key
+  and doesn't fetch them again (see "What I'd do next").
+- **The database file** is created next to the API (`bookstore.db`), and the schema is migrated on every start. A
+  deployment would point `ConnectionStrings__BookStore` at a folder only the service account can use, and could run
+  migrations as a separate step.
+- **Logs** keep the length of search text and descriptions, not the text itself.
+- **Dependencies:** `dotnet list package --vulnerable --include-transitive` finds none. That scan doesn't cover the
+  .NET shared runtime, so run the API on the latest .NET 10 patch. MediatR stays on 12.5.0, the last Apache-2.0
+  release.
+
 ## What I'd do next
 
 - Fetch the description from Open Library's work endpoint, which returns it either as text or as an object.
