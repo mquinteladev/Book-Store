@@ -63,4 +63,15 @@ public sealed class GetBooksValidatorTests
         _validator.TestValidate(new GetBooksQuery(SortDirection: "down"))
             .ShouldHaveValidationErrorFor(x => x.SortDirection);
     }
+
+    [Fact]
+    public void GetBooks_ErrorMessages_DoNotRepeatTheValueSent()
+    {
+        const string Sent = "<b>sent</b>";
+
+        var result = _validator.TestValidate(new GetBooksQuery(Genre: Sent, SortBy: Sent, SortDirection: Sent));
+
+        result.Errors.Count.ShouldBe(3);
+        result.Errors.ShouldAllBe(error => !error.ErrorMessage.Contains(Sent));
+    }
 }
