@@ -65,6 +65,8 @@ export function e2eServers({ database, openLibrary }) {
     env: {
       ASPNETCORE_ENVIRONMENT: 'Development',
       ConnectionStrings__BookStore: `Data Source=${database}`,
+      // The suite searches far faster than a person; the API's own tests cover the limit.
+      RateLimit__SearchPerMinute: '1000',
       ...(openLibrary === 'stub' ? { OpenLibrary__BaseUrl: `${urls.stub}/` } : {}),
     },
   };

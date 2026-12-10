@@ -73,6 +73,8 @@ Settings are in `api/src/BookStore.Api/appsettings.json`; any of them can be ove
 | `OpenLibrary__TotalTimeoutSeconds` | `8` | Time limit for a whole search, retries included |
 | `OpenLibrary__MaxRetryAttempts` | `2` | Retries after a failed attempt |
 | `OpenLibrary__RetryDelayMilliseconds` | `500` | First retry delay; later retries wait longer |
+| `RateLimit__SearchPerMinute` | `30` | Searches per client per minute; more get a 429 |
+| `RateLimit__RequestsPerMinute` | `600` | All requests per client per minute; more get a 429 |
 
 `OpenLibrary__UserAgent` identifies the app to Open Library and has a working default. The Open Library settings are
 checked at startup, so a bad value stops the API at once instead of failing on the first search.
@@ -90,7 +92,7 @@ checked at startup, so a bad value stops the API at once instead of failing on t
 | `GET /api/catalog/search?q=` | Search Open Library by title, author, or ISBN | 200 | 400, 503 |
 
 Errors are [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457) with a `correlationId`; validation errors list each
-field by its JSON name. Swagger UI lists every route and parameter.
+field by its JSON name. Any route answers 429 past its rate limit (see Configuration). Swagger UI lists every route and parameter.
 
 The hand-written SQL query (books per genre) is in
 `api/src/BookStore.Infrastructure/Persistence/Queries/SqlBookStatistics.cs`.

@@ -97,6 +97,14 @@ describe('toAppError', () => {
       },
     ],
     [
+      '429 (rate limit)',
+      withStatus(429, { title: 'Too Many Requests', status: 429 }),
+      {
+        kind: 'too-many-requests',
+        message: 'Too many requests in a short time. Please wait a minute, then try again.',
+      },
+    ],
+    [
       'status 0 (API not running, or CORS)',
       (request) => request.error(new ProgressEvent('error')),
       {

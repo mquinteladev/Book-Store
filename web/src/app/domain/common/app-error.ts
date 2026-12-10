@@ -5,6 +5,8 @@ export type AppError =
   | { kind: 'not-found'; message: string }
   | { kind: 'duplicate'; message: string }
   | { kind: 'catalog-unavailable'; message: string }
+  /** The API's rate limit: the same request works again after a short wait. */
+  | { kind: 'too-many-requests'; message: string }
   /** The API could not be reached, or did not answer in time. */
   | { kind: 'network'; message: string }
   /** Anything else. The correlation id lets a report be found in the API logs. */

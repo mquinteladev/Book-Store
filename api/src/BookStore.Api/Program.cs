@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using BookStore.Api.Endpoints;
 using BookStore.Api.Errors;
 using BookStore.Api.Middleware;
+using BookStore.Api.RateLimiting;
 using BookStore.Application;
 using BookStore.Application.Common.Correlation;
 using BookStore.Infrastructure;
@@ -32,6 +33,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Services.AddOpenApi();
+builder.Services.AddBookStoreRateLimits(builder.Configuration);
 
 // Any origin, so the web client works from any dev port. Production would list its origins in config.
 builder.Services.AddCors(options => options.AddPolicy(OpenCorsPolicy, policy => policy
@@ -55,6 +57,8 @@ app.UseCors(OpenCorsPolicy);
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+// After status code pages, so a 429 gets the same problem details body as every other error.
+app.UseRateLimiter();
 
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Book Store API"));

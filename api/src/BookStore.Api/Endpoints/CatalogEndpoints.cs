@@ -1,3 +1,4 @@
+using BookStore.Api.RateLimiting;
 using BookStore.Application.Features.Catalog.SearchCatalog;
 using MediatR;
 
@@ -15,7 +16,9 @@ public static class CatalogEndpoints
             .WithDescription(
                 $"q: {SearchCatalogValidator.MinQueryLength} to {SearchCatalogValidator.MaxQueryLength} characters. " +
                 "Returns the first results; alreadyInStore marks books the store already has. 503 when Open Library is unavailable.")
+            .RequireRateLimiting(RateLimitingExtensions.SearchPolicy)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         return app;

@@ -17,6 +17,7 @@ const ERROR_MESSAGES = {
   notFound: 'This book no longer exists. It may have been deleted.',
   duplicate: 'This book is already in the store.',
   catalogUnavailable: 'Open Library is unavailable right now. Please try again in a moment.',
+  tooManyRequests: 'Too many requests in a short time. Please wait a minute, then try again.',
   unexpected: 'Something went wrong. Please try again.',
 } as const;
 
@@ -55,6 +56,8 @@ export function toAppError(error: unknown, apiBaseUrl: string): AppError {
       return { kind: 'not-found', message: ERROR_MESSAGES.notFound };
     case 409:
       return { kind: 'duplicate', message: ERROR_MESSAGES.duplicate };
+    case 429:
+      return { kind: 'too-many-requests', message: ERROR_MESSAGES.tooManyRequests };
     case 503:
       return { kind: 'catalog-unavailable', message: ERROR_MESSAGES.catalogUnavailable };
     default: {

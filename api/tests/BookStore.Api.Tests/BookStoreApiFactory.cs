@@ -17,9 +17,13 @@ internal sealed class BookStoreApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _connectionString = $"Data Source=test-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
     private readonly SqliteConnection _keepAlive;
+    private readonly IReadOnlyDictionary<string, string> _settings;
 
-    public BookStoreApiFactory()
+    /// <param name="settings">Configuration values to override, such as "RateLimit:SearchPerMinute".</param>
+    public BookStoreApiFactory(IReadOnlyDictionary<string, string>? settings = null)
     {
+        _settings = settings ?? new Dictionary<string, string>();
+
         // A shared in-memory database lives only while at least one connection to it is open.
         _keepAlive = new SqliteConnection(_connectionString);
         _keepAlive.Open();
@@ -34,6 +38,11 @@ internal sealed class BookStoreApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:BookStore", _connectionString);
+        foreach (var (key, value) in _settings)
+        {
+            builder.UseSetting(key, value);
+        }
+
         builder.ConfigureTestServices(services => services
             .AddSingleton<TimeProvider>(Clock)
             .AddSingleton<IBookCatalog>(Catalog)

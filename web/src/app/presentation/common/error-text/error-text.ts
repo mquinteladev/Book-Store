@@ -13,6 +13,7 @@ export function errorText(error: AppError): string {
     case 'not-found':
     case 'duplicate':
     case 'catalog-unavailable':
+    case 'too-many-requests':
     case 'network':
     case 'unexpected':
       return error.message;
