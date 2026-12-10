@@ -1,4 +1,8 @@
-/** Settings for `ng serve` and `ng build`. The API has no deployed address, so both use the local one. */
+/**
+ * Production build (`ng build`): the API is reached on the page's own origin, so the host routes `/api` to it (a
+ * reverse proxy, or the API serving these files). One build then runs anywhere, with no address baked in.
+ * `ng serve` swaps in environment.development.ts, and the E2E stack environment.e2e.ts.
+ */
 export const environment = {
-  apiBaseUrl: 'http://localhost:5080',
+  apiBaseUrl: location.origin,
 };

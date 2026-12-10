@@ -30,7 +30,8 @@ npm start
 ```
 
 The web client opens on **http://localhost:4200** and calls the API at the `apiBaseUrl` in
-`web/src/environments/environment.ts` (http://localhost:5080).
+`web/src/environments/environment.development.ts` (http://localhost:5080). A production build (`npm run build`) calls
+the API on its own origin instead, so the server that hosts it routes `/api` to the API; no address is built in.
 
 | | Web | API | Open Library |
 |---|---|---|---|
