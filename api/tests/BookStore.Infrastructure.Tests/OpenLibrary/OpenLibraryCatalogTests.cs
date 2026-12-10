@@ -224,6 +224,31 @@ public sealed class OpenLibraryCatalogTests : IDisposable
         request.RequestUri.Query.ShouldContain("limit=10");
     }
 
+    // Open Library reads these as search operators: a leading "!" or "-" means NOT, which makes it scan everything
+    // and time out. What the user types is searched as plain text.
+    [Theory]
+    [InlineData("!23", " 23")]
+    [InlineData("-23", @"\-23")]
+    [InlineData("Catch-22", @"Catch\-22")]
+    [InlineData("Pride & Prejudice", @"Pride \& Prejudice")]
+    [InlineData("C++", @"C\+\+")]
+    [InlineData("NOT 23", "not 23")]
+    [InlineData("war AND peace OR love", "war and peace or love")]
+    [InlineData("Who's Afraid of Virginia Woolf?", "Who's Afraid of Virginia Woolf ")]
+    [InlineData("title:dune", "title dune")]
+    [InlineData("(a) [b] {c} \"d\" ~e* g^ h/i \\ j || k", " a   b   c   d   e  g  h i   j    k")]
+    [InlineData("Notes on ANDROID", "Notes on ANDROID")]
+    [InlineData("Caf\u00e9 No\u00ebl, Room #7 \u2014 100%", "Caf\u00e9 No\u00ebl, Room #7 \u2014 100%")]
+    public async Task Search_SendsOpenLibraryOperatorsAsPlainText(string typed, string sent)
+    {
+        _openLibrary.RespondWithDocs();
+
+        await SearchAsync(typed);
+
+        var request = _openLibrary.LastRequest.ShouldNotBeNull();
+        request.RequestUri!.Query.ShouldContain($"q={Uri.EscapeDataString(sent)}&", Case.Sensitive);
+    }
+
     [Fact]
     public async Task CorrelationIdHandler_ForwardsHeader()
     {

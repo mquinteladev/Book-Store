@@ -36,7 +36,8 @@ const server = createServer((request, response) => {
   if (url.pathname === '/health') return send(200, { status: 'ok' });
   if (url.pathname !== '/search.json') return send(404, { error: `no route ${url.pathname}` });
 
-  const term = url.searchParams.get('q') ?? '';
+  // The API escapes search operators with a backslash; like the real service, read them as plain characters.
+  const term = (url.searchParams.get('q') ?? '').replace(/\\(.)/g, '$1');
   const hit = (hits.get(term) ?? 0) + 1;
   hits.set(term, hit);
   const { status, body } = answer(term, hit);

@@ -29,7 +29,7 @@ internal sealed class OpenLibraryCatalog(
     public async Task<CatalogSearchResult> SearchAsync(string query, CancellationToken cancellationToken)
     {
         var settings = options.Value;
-        var url = $"search.json?q={Uri.EscapeDataString(query)}&fields={Fields}&limit={settings.SearchLimit}";
+        var url = $"search.json?q={Uri.EscapeDataString(OpenLibraryQuery.ToPlainText(query))}&fields={Fields}&limit={settings.SearchLimit}";
         var started = Stopwatch.GetTimestamp();
 
         // The resilience handler's total timeout stops when the headers arrive; this one also covers reading the body.
