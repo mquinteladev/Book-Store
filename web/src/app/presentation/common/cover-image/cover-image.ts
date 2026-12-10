@@ -33,7 +33,7 @@ export class CoverImage {
     return src && !this.failed() ? src : COVER_PLACEHOLDER;
   });
 
-  /** Open Library answers a cover it doesn't have (common for ISBN covers) with a 1×1 image, not an error. */
+  /** Open Library answers a cover it doesn't have (common for ISBN covers) with a 1x1 image, not an error. */
   protected onLoad(event: Event): void {
     if ((event.target as HTMLImageElement).naturalWidth <= 1) this.failed.set(true);
   }

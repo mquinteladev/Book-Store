@@ -36,7 +36,7 @@ describe('CoverImage', () => {
     expect(image().getAttribute('src')).toBe(COVER_PLACEHOLDER);
   });
 
-  it('falls back to the placeholder when Open Library sends its 1×1 "no cover" image', async () => {
+  it('falls back to the placeholder when Open Library sends its 1x1 "no cover" image', async () => {
     const { image, fixture } = await renderCover(COVER);
 
     Object.defineProperty(image(), 'naturalWidth', { value: 1 });
