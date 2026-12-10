@@ -14,10 +14,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
  * - jsdom's selector engine throws inside `getComputedStyle` on the listbox's `li:nth-child(even of …)` rule (a
  *   re-entrant style lookup). Such a lookup falls back to the body's style, so it reads as visible.
  * - Even so, a test that walks through both steps takes 2–5 s in jsdom, more while other spec files run in parallel,
- *   so these specs get a 20 s test timeout instead of 5 s: pass `DIALOG_SPEC_OPTIONS` to their top `describe`.
+ *   so these specs, and any spec that renders the whole shell, get a 20 s test timeout instead of 5 s: pass `SLOW_SPEC_OPTIONS` to their top `describe`.
  *   (It has to be there: Vitest fixes each test's timeout when it collects the test, so `vi.setConfig` in a hook is too late.)
  */
-export const DIALOG_SPEC_OPTIONS = { timeout: 20_000 } as const;
+export const SLOW_SPEC_OPTIONS = { timeout: 20_000 } as const;
 
 export function useDialogFriendlyQueries(): void {
   // Applied by the next `render`.

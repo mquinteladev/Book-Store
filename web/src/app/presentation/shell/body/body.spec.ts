@@ -5,7 +5,7 @@ import { CatalogRepository } from '@domain/catalog/catalog-repository';
 import { NETWORK_ERROR, NOT_FOUND_ERROR } from '@testing/app-errors';
 import { aBook } from '@testing/book-builder';
 import {
-  DIALOG_SPEC_OPTIONS,
+  SLOW_SPEC_OPTIONS,
   dialog,
   fillStoreDetails,
   goToStoreDetails,
@@ -43,7 +43,7 @@ const toolbarAddBook = () =>
 const searchBox = () =>
   within(dialog(/1 of 2/)).getByRole('textbox', { name: 'Search Open Library' });
 
-describe('Body', DIALOG_SPEC_OPTIONS, () => {
+describe('Body', SLOW_SPEC_OPTIONS, () => {
   useDialogFriendlyQueries();
 
   it('puts the focus on the "Books" heading when Try again leaves with the grid\'s error', async () => {

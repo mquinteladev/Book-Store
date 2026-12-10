@@ -2,7 +2,7 @@ import { BookRepository } from '@domain/books/book-repository';
 import { NETWORK_ERROR } from '@testing/app-errors';
 import { aBook } from '@testing/book-builder';
 import {
-  DIALOG_SPEC_OPTIONS,
+  SLOW_SPEC_OPTIONS,
   dialog,
   fillStoreDetails,
   useDialogFriendlyQueries,
@@ -35,7 +35,7 @@ const editDialog = () => dialog("Edit 'Dune'");
 const field = (role: string, name: string) => within(editDialog()).getByRole(role, { name });
 const save = () => user.click(within(editDialog()).getByRole('button', { name: 'Save' }));
 
-describe('EditBookDialog', DIALOG_SPEC_OPTIONS, () => {
+describe('EditBookDialog', SLOW_SPEC_OPTIONS, () => {
   useDialogFriendlyQueries();
 
   it('shows the book and its store details, prefilled from the row', async () => {

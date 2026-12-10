@@ -2,6 +2,7 @@ import { reflectComponentType, Type } from '@angular/core';
 import { DeferBlockBehavior } from '@angular/core/testing';
 import { BookRepository } from '@domain/books/book-repository';
 import { someBooks } from '@testing/book-builder';
+import { SLOW_SPEC_OPTIONS } from '@testing/book-dialogs';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
@@ -32,7 +33,7 @@ function shownGenres(): string[] {
     .filter((genre): genre is string => genre !== undefined);
 }
 
-describe('App shell', () => {
+describe('App shell', SLOW_SPEC_OPTIONS, () => {
   it('renders exactly header, body and footer as siblings, in that order', async () => {
     const { fixture } = await renderApp();
 
