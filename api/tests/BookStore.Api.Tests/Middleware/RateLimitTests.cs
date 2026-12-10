@@ -1,4 +1,5 @@
 using System.Net;
+using BookStore.Api.RateLimiting;
 
 namespace BookStore.Api.Tests.Middleware;
 
@@ -35,5 +36,23 @@ public sealed class RateLimitTests
         using var response = await client.GetAsync("/api/books");
 
         await response.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests);
+    }
+
+    [Theory]
+    [InlineData("2001:db8:1:2::1", "2001:db8:1:2:ffff:ffff:ffff:ffff")]
+    [InlineData("203.0.113.7", "::ffff:203.0.113.7")]
+    public void ClientKey_IsTheSameForOneIPv6NetworkAndForMappedIPv4(string first, string second)
+    {
+        RateLimitingExtensions.ClientKey(IPAddress.Parse(first))
+            .ShouldBe(RateLimitingExtensions.ClientKey(IPAddress.Parse(second)));
+    }
+
+    [Theory]
+    [InlineData("2001:db8:1:2::1", "2001:db8:1:3::1")]
+    [InlineData("203.0.113.7", "203.0.113.8")]
+    public void ClientKey_DiffersForDifferentNetworksAndIPv4Addresses(string first, string second)
+    {
+        RateLimitingExtensions.ClientKey(IPAddress.Parse(first))
+            .ShouldNotBe(RateLimitingExtensions.ClientKey(IPAddress.Parse(second)));
     }
 }
