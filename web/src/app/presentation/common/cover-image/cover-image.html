@@ -1,9 +1,10 @@
 <img
-  class="block rounded-sm bg-surface-100 object-cover"
+  class="block max-w-none rounded-sm bg-surface-100 object-cover"
   [src]="shownSrc()"
   alt=""
   [width]="width()"
   [height]="height()"
   loading="lazy"
+  (load)="onLoad($event)"
   (error)="onError()"
 />

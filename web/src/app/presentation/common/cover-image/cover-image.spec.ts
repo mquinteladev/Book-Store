@@ -36,6 +36,26 @@ describe('CoverImage', () => {
     expect(image().getAttribute('src')).toBe(COVER_PLACEHOLDER);
   });
 
+  it('falls back to the placeholder when Open Library sends its 1×1 "no cover" image', async () => {
+    const { image, fixture } = await renderCover(COVER);
+
+    Object.defineProperty(image(), 'naturalWidth', { value: 1 });
+    fireEvent.load(image());
+    await fixture.whenStable();
+
+    expect(image().getAttribute('src')).toBe(COVER_PLACEHOLDER);
+  });
+
+  it('keeps a cover that loaded at its real size', async () => {
+    const { image, fixture } = await renderCover(COVER);
+
+    Object.defineProperty(image(), 'naturalWidth', { value: 180 });
+    fireEvent.load(image());
+    await fixture.whenStable();
+
+    expect(image().getAttribute('src')).toBe(COVER);
+  });
+
   it('tries a new cover again after an earlier one failed', async () => {
     const { image, fixture } = await renderCover(COVER);
     fireEvent.error(image());
