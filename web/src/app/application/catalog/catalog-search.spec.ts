@@ -98,12 +98,12 @@ describe('CatalogSearch', () => {
     expect(repository.terms).toEqual(['dune']);
   });
 
-  it('cancels a running search when the input is cut to 1 character; its results never show', async () => {
+  it('cancels a running search when the input is cut to 2 characters; its results never show', async () => {
     search.setTerm('dune');
     search.searchNow();
     await wait(0);
 
-    await type('d');
+    await type('du');
     expect(repository.pending[0].cancelled).toBe(true);
     expect(search.status()).toBe('idle');
 

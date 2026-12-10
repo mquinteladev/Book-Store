@@ -12,7 +12,9 @@ public sealed class SearchCatalogValidatorTests
     [InlineData("")]
     [InlineData("d")]
     [InlineData("  d  ")]
-    public void SearchCatalog_WithFewerThanTwoCharacters_IsRejected(string? q)
+    [InlineData("56")]
+    [InlineData("  du  ")]
+    public void SearchCatalog_WithFewerThanThreeCharacters_IsRejected(string? q)
     {
         _validator.TestValidate(new SearchCatalogQuery(q)).ShouldHaveValidationErrorFor(x => x.Q);
     }
@@ -34,7 +36,7 @@ public sealed class SearchCatalogValidatorTests
     }
 
     [Theory]
-    [InlineData("du")]
+    [InlineData("dun")]
     [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     [InlineData("9780441013593")]
     public void SearchCatalog_WithTitleAuthorOrIsbn_IsAccepted(string q)

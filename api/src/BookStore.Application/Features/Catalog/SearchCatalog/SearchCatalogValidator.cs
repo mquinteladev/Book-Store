@@ -5,7 +5,8 @@ namespace BookStore.Application.Features.Catalog.SearchCatalog;
 
 public sealed class SearchCatalogValidator : AbstractValidator<SearchCatalogQuery>
 {
-    public const int MinQueryLength = 2;
+    // Open Library refuses shorter searches with a 422, which would otherwise reach the user as "unavailable".
+    public const int MinQueryLength = 3;
     public const int MaxQueryLength = 100;
 
     public SearchCatalogValidator()

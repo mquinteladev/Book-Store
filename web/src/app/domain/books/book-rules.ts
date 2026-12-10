@@ -10,6 +10,6 @@ export const BOOK_RULES = {
   maxPrice: 10_000,
   priceDecimals: 2,
   maxStock: 100_000,
-  minSearchLength: 2,
+  minSearchLength: 3,
   maxSearchLength: 100,
 } as const;

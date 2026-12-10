@@ -5,6 +5,6 @@
   "maxPrice": 10000,
   "priceDecimals": 2,
   "maxStock": 100000,
-  "minSearchLength": 2,
+  "minSearchLength": 3,
   "maxSearchLength": 100
 }

@@ -70,7 +70,7 @@ describe('AddBookDialog', SLOW_SPEC_OPTIONS, () => {
 
       expect(dialog('Add book · 1 of 2: Find it in Open Library')).toBeTruthy();
       expect(searchBox().getAttribute('aria-describedby')).toBe('catalog-search-hint');
-      expect(screen.getByText('Title, author or ISBN. At least 2 characters.')).toBeTruthy();
+      expect(screen.getByText('Title, author or ISBN. At least 3 characters.')).toBeTruthy();
       expect(screen.queryByRole('listbox')).toBeNull();
       expect(catalog.terms).toEqual([]);
       expect(liveRegion()).toBe('');
