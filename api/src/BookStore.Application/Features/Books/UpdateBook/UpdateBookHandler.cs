@@ -24,7 +24,8 @@ public sealed class UpdateBookHandler(IBookStoreDbContext dbContext, ILogger<Upd
         AddIfChanged(changes, nameof(Book.Genre), before.Genre, book.Genre);
         AddIfChanged(changes, nameof(Book.Price), before.Price, book.Price);
         AddIfChanged(changes, nameof(Book.Stock), before.Stock, book.Stock);
-        AddIfChanged(changes, nameof(Book.Description), before.Description, book.Description);
+        // Lengths only: a description can be 4,000 characters of anything, too much and too free-form for a log line.
+        AddIfChanged(changes, nameof(Book.Description), Length(before.Description), Length(book.Description));
 
         // Saving identical values changes nothing (EF sees no modified property), so there is nothing to record.
         if (changes.Count > 0)
@@ -34,6 +35,8 @@ public sealed class UpdateBookHandler(IBookStoreDbContext dbContext, ILogger<Upd
 
         return BookDto.FromBook(book);
     }
+
+    private static string Length(string? text) => $"{text?.Length ?? 0} characters";
 
     private static void AddIfChanged<T>(Dictionary<string, FieldChange> changes, string field, T from, T to)
     {

@@ -9,6 +9,7 @@ using BookStore.Infrastructure.OpenLibrary;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly.CircuitBreaker;
 
@@ -39,7 +40,7 @@ public sealed class OpenLibraryCatalogTests : IDisposable
             .Build();
 
         var services = new ServiceCollection()
-            .AddLogging()
+            .AddFakeLogging()
             .AddSingleton<IConfiguration>(configuration)
             // The real clock: the resilience pipeline takes its timers from this, and a fake one would never fire.
             .AddSingleton(TimeProvider.System)
@@ -83,6 +84,22 @@ public sealed class OpenLibraryCatalogTests : IDisposable
 
         item.Title.ShouldBe("Dune Messiah");
         item.Author.ShouldBe("Frank Herbert");
+    }
+
+    [Fact]
+    public async Task Search_LogsTheLengthOfTheSearchText_NotTheText()
+    {
+        _openLibrary.RespondWithDocs();
+        await SearchAsync("frank herbert");
+
+        _openLibrary.RespondWith(HttpStatusCode.InternalServerError, "");
+        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("frank herbert"));
+
+        var logged = _services.GetFakeLogCollector().GetSnapshot()
+            .Where(record => record.Level >= LogLevel.Information && record.Category!.Contains("OpenLibrary"))
+            .ToList();
+        logged.Count.ShouldBe(2);
+        logged.ShouldAllBe(record => !record.Message.Contains("frank herbert") && record.Message.Contains("13 characters"));
     }
 
     [Fact]

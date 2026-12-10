@@ -38,6 +38,20 @@ public sealed class UpdateBookHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateBook_LogsTheDescriptionsLength_NotItsText()
+    {
+        var book = new BookBuilder().WithStock(5).Build();
+        await _database.AddAsync(book);
+
+        await SendAsync(new UpdateBookCommand(book.Id, book.Genre, book.Price, book.Stock, Description: "A secret plot."));
+
+        var changes = _logger.Collector.GetSnapshot().ShouldHaveSingleItem().GetStructuredStateValue("@Changes").ShouldNotBeNull();
+        changes.ShouldContain("Description");
+        changes.ShouldContain("14 characters");
+        changes.ShouldNotContain("secret");
+    }
+
+    [Fact]
     public async Task UpdateBook_LogsOnlyChangedFields()
     {
         var book = new BookBuilder().WithGenre(Genre.Fiction).WithPrice(19.99m).WithStock(5).Build();

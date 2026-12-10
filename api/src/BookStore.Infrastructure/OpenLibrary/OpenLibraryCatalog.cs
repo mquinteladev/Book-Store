@@ -46,8 +46,8 @@ internal sealed class OpenLibraryCatalog(
             var result = OpenLibraryMapper.ToSearchResult(body, timeProvider.GetUtcNow().Year);
 
             logger.LogInformation(
-                "Open Library search for {Query} returned {ResultCount} results ({StatusCode}) in {ElapsedMs} ms",
-                query,
+                "Open Library search ({QueryLength} characters) returned {ResultCount} results ({StatusCode}) in {ElapsedMs} ms",
+                query.Length,
                 result.Items.Count,
                 (int)response.StatusCode,
                 ElapsedMs(started));
@@ -77,12 +77,13 @@ internal sealed class OpenLibraryCatalog(
         }
     }
 
+    // The search text stays out of these lines: people search for names. Its length is enough to spot odd input.
     private CatalogUnavailableException Unavailable(Exception exception, string query, long started, string reason)
     {
         logger.LogWarning(
             exception,
-            "Open Library search failed for {Query} after {ElapsedMs} ms: {Reason}",
-            query,
+            "Open Library search ({QueryLength} characters) failed after {ElapsedMs} ms: {Reason}",
+            query.Length,
             ElapsedMs(started),
             reason);
 
