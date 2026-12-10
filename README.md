@@ -145,8 +145,11 @@ would add:
   `RequireAuthorization()`.
 - **CORS allows any origin**, so the web client works from any local port. It also means any page open in the same
   browser could call the API while it runs; a deployment would list its origins in configuration.
+- **Any host name is accepted** (`AllowedHosts: "*"`), which suits localhost. A deployment would list its own
+  domain names there, so requests that name another host are refused.
 - **Limits:** every field has a length limit, titles and authors can't contain control characters, each client gets
-  600 requests and 30 searches a minute, and an Open Library response is read up to 1 MB.
+  600 requests and 30 searches a minute (a whole IPv6 /64 counts as one client), and an Open Library response is
+  read up to 1 MB.
 - **HTTPS:** the API speaks plain HTTP on localhost. A deployment would end TLS at a reverse proxy, add
   `UseForwardedHeaders` and turn on HSTS. Every response already sends `nosniff` and `frame-ancestors 'none'`.
 - **Swagger UI and the OpenAPI document** are served only in Development.
@@ -169,7 +172,7 @@ would add:
 - Add optimistic concurrency to edits; today the last save wins.
 - Store prices as integer cents if they are ever added up in SQL.
 - Add an audit table with user names once there is a login.
-- For production, allow only known CORS origins.
+- For production, allow only known CORS origins and host names.
 - Keep the genre filter, page and sort in the URL, so a view can be bookmarked and shared.
 - Move the forms to Angular's Signal Forms once they are stable.
 - Generate the web client's DTOs from the OpenAPI document.
