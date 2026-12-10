@@ -25,6 +25,7 @@
           <p-inputicon class="pi pi-search" />
           <!-- type="text", not "search": there Esc would clear the box and close the dialog. -->
           <input
+            #searchBox
             id="catalog-search"
             pInputText
             type="text"
@@ -49,6 +50,7 @@
             <p-listbox
               class="w-full [&_.p-listbox-option.p-disabled]:opacity-100"
               ariaLabel="Search results"
+              [pt]="resultsListPt"
               optionLabel="label"
               optionDisabled="alreadyInStore"
               dataKey="openLibraryKey"
@@ -89,7 +91,7 @@
           <app-error-message
             class="block whitespace-pre-line"
             [message]="failedText()"
-            (action)="search.retry()"
+            (action)="retrySearch()"
           />
         }
         @case ('idle') {}

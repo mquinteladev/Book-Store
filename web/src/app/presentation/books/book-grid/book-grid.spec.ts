@@ -15,15 +15,15 @@ const UNEXPECTED: AppError = {
 };
 
 async function renderGrid(fake: FakeBookRepository, removingId: string | null = null) {
-  const [addBook, edit, remove] = [vi.fn(), vi.fn(), vi.fn()];
+  const [addBook, edit, remove, focusLost] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
   const view = await render(BookGrid, {
     providers: [{ provide: BookRepository, useValue: fake }],
     inputs: { removingId },
-    on: { addBook, edit, remove },
+    on: { addBook, edit, remove, focusLost },
   });
   await view.fixture.whenStable();
   const liveRegion = () => view.container.querySelector('[aria-live="polite"]');
-  return { ...view, liveRegion, addBook, edit, remove };
+  return { ...view, liveRegion, addBook, edit, remove, focusLost };
 }
 
 /** The paginator's report, "{first}–{last} of {total}": the paginator has no landmark role of its own. */
@@ -174,7 +174,7 @@ describe('BookGrid', () => {
   it('shows the error with Try again, which loads the list again', async () => {
     const fake = new FakeBookRepository(someBooks(3));
     fake.failing.list = UNEXPECTED;
-    const { fixture, liveRegion } = await renderGrid(fake);
+    const { fixture, liveRegion, focusLost } = await renderGrid(fake);
 
     expect(screen.getByRole('alert').textContent).toContain(
       'Something went wrong. Please try again.\nReference: abc-123',
@@ -189,11 +189,13 @@ describe('BookGrid', () => {
     expect(fake.calls('list')).toHaveLength(2);
     expect(bookRows()).toHaveLength(3);
     expect(liveRegion()?.textContent?.trim()).toBe('3 books');
+    // Try again is gone with the error: Body moves the focus.
+    expect(focusLost).toHaveBeenCalledOnce();
   });
 
   it('shows the empty-genre state, and "Show all genres" lists every book again', async () => {
     const fake = new FakeBookRepository(someBooks(3, (book) => book.withGenre('SciFi')));
-    const { fixture, liveRegion } = await renderGrid(fake);
+    const { fixture, liveRegion, focusLost } = await renderGrid(fake);
     TestBed.inject(BookListStore).selectGenre('Mystery');
     await fixture.whenStable();
 
@@ -205,5 +207,6 @@ describe('BookGrid', () => {
 
     expect(fake.lastQuery()?.genre).toBeNull();
     expect(bookRows()).toHaveLength(3);
+    expect(focusLost).toHaveBeenCalledOnce();
   });
 });

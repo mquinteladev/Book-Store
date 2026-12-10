@@ -54,6 +54,8 @@ export class BookGrid {
   readonly addBook = output<void>();
   readonly edit = output<Book>();
   readonly remove = output<Book>();
+  /** The button just pressed (Try again, Show all genres) is gone with its state: Body moves the focus. */
+  readonly focusLost = output<void>();
 
   protected readonly store = inject(BookListStore);
 
@@ -124,5 +126,15 @@ export class BookGrid {
     } else {
       this.store.changePage(Math.floor((event.first ?? 0) / pageSize) + 1);
     }
+  }
+
+  protected retry(): void {
+    this.store.reload();
+    this.focusLost.emit();
+  }
+
+  protected showAllGenres(): void {
+    this.store.selectGenre(null);
+    this.focusLost.emit();
   }
 }

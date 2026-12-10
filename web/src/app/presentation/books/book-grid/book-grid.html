@@ -3,7 +3,7 @@
     <app-error-message
       class="block whitespace-pre-line"
       [message]="errorMessage()"
-      (action)="store.reload()"
+      (action)="retry()"
     />
   }
   @case ('empty') {
@@ -12,7 +12,7 @@
         variant="empty"
         [message]="message"
         actionLabel="Show all genres"
-        (action)="store.selectGenre(null)"
+        (action)="showAllGenres()"
       />
     } @else {
       <app-error-message

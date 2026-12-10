@@ -36,6 +36,8 @@ import { TagModule } from 'primeng/tag';
 
 const SLOW_TEXT = 'Open Library is slow, still trying…';
 const SKELETON_ROWS = [0, 1, 2];
+/** PrimeNG 21 always marks the listbox multi-select; only one book can be picked here. */
+const RESULTS_LIST_PT = { list: { 'aria-multiselectable': 'false' } };
 
 /**
  * Adding a book in two steps: find it in Open Library, then set the store details. The search state is
@@ -71,12 +73,14 @@ export class AddBookDialog {
   private readonly injector = inject(Injector);
   private readonly form = viewChild(StoreDetailsForm);
   private readonly duplicateMessage = viewChild<ElementRef<HTMLElement>>('duplicateMessage');
+  private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
 
   protected readonly dialogClass = BOOK_DIALOG_CLASS;
   protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly minSearchLength = BOOK_RULES.minSearchLength;
   protected readonly maxSearchLength = BOOK_RULES.maxSearchLength;
   protected readonly slowText = SLOW_TEXT;
+  protected readonly resultsListPt = RESULTS_LIST_PT;
 
   protected readonly step = signal<1 | 2>(1);
   protected readonly term = signal('');
@@ -147,6 +151,12 @@ export class AddBookDialog {
     afterNextRender(() => this.form()?.focus(), { injector: this.injector });
   }
 
+  /** Try again goes with the error, so the focus returns to the search box, ready for another term. */
+  protected retrySearch(): void {
+    this.search.retry();
+    this.searchBox()?.nativeElement.focus();
+  }
+
   /** Back to the results with the term and the selection kept; after a 409, the search runs again instead. */
   protected back(): void {
     if (this.saving()) return;
@@ -161,7 +171,7 @@ export class AddBookDialog {
         // The list keeps the focus itself and marks the selected option active (PrimeNG).
         const target =
           this.host.nativeElement.querySelector<HTMLElement>('[role="listbox"]') ??
-          this.host.nativeElement.querySelector<HTMLElement>('#catalog-search');
+          this.searchBox()?.nativeElement;
         target?.focus();
       },
       { injector: this.injector },

@@ -134,6 +134,8 @@ describe('AddBookDialog', () => {
 
       expect(await screen.findByRole('option', { name: /^Dune,/ })).toBeTruthy();
       expect(catalog.terms).toEqual(['dune', 'dune']);
+      // Try again is gone with the error, so the focus waits in the search box.
+      expect(document.activeElement).toBe(searchBox());
     });
 
     it('shows an item already in the store as "In store", and it can be chosen by neither click nor keyboard', async () => {

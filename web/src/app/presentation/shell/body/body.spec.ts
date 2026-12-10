@@ -45,6 +45,19 @@ const searchBox = () =>
 describe('Body', () => {
   useDialogFriendlyQueries();
 
+  it('puts the focus on the "Books" heading when Try again leaves with the grid\'s error', async () => {
+    const books = new FakeBookRepository([EMMA]);
+    books.failing.list = NETWORK_ERROR;
+    const { fixture } = await renderBody({ books });
+
+    delete books.failing.list;
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Books' }));
+    expect(await screen.findByRole('cell', { name: /Emma/ })).toBeTruthy();
+  });
+
   it('opens the add dialog from the toolbar, and closing it drops the search', async () => {
     await renderBody();
 

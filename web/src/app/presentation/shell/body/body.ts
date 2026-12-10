@@ -125,7 +125,7 @@ export class Body {
   private async remove(book: Book): Promise<void> {
     this.removingId.set(book.id);
     // The row's buttons are disabled while the delete runs.
-    this.afterRender(() => this.heading().nativeElement.focus());
+    this.afterRender(() => this.focusHeading());
     const outcome = await this.manage.remove(book.id);
     this.removingId.set(null);
 
@@ -167,6 +167,11 @@ export class Body {
     return filter !== null && filter !== genre;
   }
 
+  /** The "Books" heading is always there, so it is where the focus goes when its button is gone. */
+  protected focusHeading(): void {
+    this.heading().nativeElement.focus();
+  }
+
   private afterRender(action: () => void): void {
     afterNextRender(action, { injector: this.injector });
   }
@@ -179,7 +184,9 @@ export class Body {
     const button = [
       ...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-book-action]'),
     ].find((element) => element.dataset['bookAction'] === `${action}-${id}`);
-    (button?.querySelector('button') ?? this.heading().nativeElement).focus();
+    const target = button?.querySelector('button');
+    if (target) target.focus();
+    else this.focusHeading();
   }
 
   private focusAddButton(): void {
