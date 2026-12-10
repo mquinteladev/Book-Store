@@ -15,6 +15,9 @@ public static partial class BookRules
     public const int MaxStock = 100_000;
     public const int PriceDecimals = 2;
 
+    // Built covers are about 60 characters; the cap stops a client from storing megabytes in this field.
+    public const int MaxCoverUrlLength = 200;
+
     // Fixed, not configurable: the add-book rule only accepts covers from here, so the mapper must build them from the same place.
     public const string OpenLibraryCoversBaseUrl = "https://covers.openlibrary.org/";
 
@@ -38,7 +41,8 @@ public static partial class BookRules
     /// </summary>
     public static bool IsOpenLibraryWorkKey(string key) => WorkKeyPattern().IsMatch(key);
 
-    // \z, not $: $ also matches before a final line break.
-    [GeneratedRegex(@"^/works/OL[0-9]+W\z")]
+    // \z, not $: $ also matches before a final line break. Real keys have about 8 digits; capping at 12 leaves
+    // room to grow and stops a client from storing ever longer keys.
+    [GeneratedRegex(@"^/works/OL[0-9]{1,12}W\z")]
     private static partial Regex WorkKeyPattern();
 }

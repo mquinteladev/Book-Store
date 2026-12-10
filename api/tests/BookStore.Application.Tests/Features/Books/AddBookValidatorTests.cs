@@ -148,4 +148,20 @@ public sealed class AddBookValidatorTests
     {
         _validator.TestValidate(ValidCommand with { Isbn = "978-0441013593" }).ShouldHaveValidationErrorFor(x => x.Isbn);
     }
+
+    [Fact]
+    public void AddBook_WithAWorkKeyOfTooManyDigits_IsRejected()
+    {
+        var command = ValidCommand with { OpenLibraryKey = "/works/OL" + new string('1', 13) + "W" };
+
+        _validator.TestValidate(command).ShouldHaveValidationErrorFor(x => x.OpenLibraryKey);
+    }
+
+    [Fact]
+    public void AddBook_WithAnOverlongCoverUrl_IsRejected()
+    {
+        var command = ValidCommand with { CoverUrl = BookRules.OpenLibraryCoversBaseUrl + new string('x', 200) };
+
+        _validator.TestValidate(command).ShouldHaveValidationErrorFor(x => x.CoverUrl);
+    }
 }

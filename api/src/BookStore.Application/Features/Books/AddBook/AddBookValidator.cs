@@ -24,6 +24,7 @@ public sealed class AddBookValidator : AbstractValidator<AddBookCommand>
             .WithMessage("'{PropertyName}' must be between 0 and next year.");
 
         RuleFor(x => x.CoverUrl)
+            .MaximumLength(BookRules.MaxCoverUrlLength)
             .Must(url => url is null || url.StartsWith(BookRules.OpenLibraryCoversBaseUrl, StringComparison.Ordinal))
             .WithMessage($"'{{PropertyName}}' must start with {BookRules.OpenLibraryCoversBaseUrl}");
 
