@@ -7,8 +7,10 @@ import ts from 'typescript';
  * infrastructure in. Checked on every non-test file under src/app.
  */
 
-type Layer = 'domain' | 'application' | 'infrastructure' | 'presentation';
-const LAYERS: readonly string[] = ['domain', 'application', 'infrastructure', 'presentation'];
+const LAYERS = ['domain', 'application', 'infrastructure', 'presentation'] as const;
+type Layer = (typeof LAYERS)[number];
+
+const isLayer = (folder: string): folder is Layer => (LAYERS as readonly string[]).includes(folder);
 const TEST_ONLY = ['testing', 'contracts'];
 
 interface LayerRule {
@@ -67,6 +69,12 @@ function findViolations(files: SourceFile[]): string[] {
       continue; // tests are composition roots of their own
     }
     const folder = file.path.includes('/') ? file.path.split('/')[0] : '(root)';
+    if (folder !== '(root)' && folder !== 'testing' && !isLayer(folder)) {
+      violations.push(
+        `${file.path} is in '${folder}', which is not a layer: move it into one, or add the layer here`,
+      );
+      continue;
+    }
     const imports = ts.preProcessFile(file.source, true, true).importedFiles.map((i) => i.fileName);
 
     for (const specifier of imports) {
@@ -92,14 +100,14 @@ function findViolations(files: SourceFile[]): string[] {
         continue;
       }
 
-      const rule = RULES[folder as Layer];
+      const rule = RULES[folder];
       if (target.kind === 'package') {
         if (!rule.allowsPackage(target.name)) {
           report(`package not allowed in ${folder}`);
         }
       } else if (target.folder !== folder && specifier.startsWith('.')) {
         report(`a relative path into another layer; use the @${target.folder}/ alias`);
-      } else if (!rule.layers.includes(target.folder as Layer)) {
+      } else if (!isLayer(target.folder) || !rule.layers.includes(target.folder)) {
         report(`${folder} must not depend on ${target.folder}`);
       }
     }
@@ -161,6 +169,13 @@ describe('architecture', () => {
       expect(check('application/a.ts', "import { X } from '@testing/x';")).toHaveLength(1);
       expect(check('domain/a.ts', "import x from '@contracts/x.json';")).toHaveLength(1);
       expect(check('domain/a.spec.ts', "import x from '@contracts/x.json';")).toEqual([]);
+    });
+
+    it('reports a folder that is not a layer instead of crashing on it', () => {
+      expect(check('shared/b.ts', 'export const two = 2;')).toHaveLength(1);
+      expect(check('shared/a.ts', "import { X } from '@domain/x';")).toEqual([
+        "shared/a.ts is in 'shared', which is not a layer: move it into one, or add the layer here",
+      ]);
     });
 
     it('reports a layer reading files outside src/app, such as the environment', () => {
