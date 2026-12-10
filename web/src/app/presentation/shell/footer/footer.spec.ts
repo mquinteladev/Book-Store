@@ -18,6 +18,7 @@ describe('Footer', () => {
   it.each([
     [1, '1 book'],
     [12, '12 books'],
+    [1243, '1,243 books'],
   ])('shows the count of %i loaded book(s) as "%s"', async (count, text) => {
     const footerCount = await renderFooter(new FakeBookRepository(someBooks(count)));
 

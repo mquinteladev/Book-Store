@@ -14,7 +14,7 @@ export function formatCount(count: number): string {
 export function bookCountText(count: number, genre: Genre | null): string {
   const books = genre ? `${genre} book` : 'book';
   if (count === 0) return `No ${books}s`;
-  return count === 1 ? `1 ${books}` : `${count} ${books}s`;
+  return count === 1 ? `1 ${books}` : `${formatCount(count)} ${books}s`;
 }
 
 /** The empty state when the selected genre has no books. */
