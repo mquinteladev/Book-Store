@@ -92,14 +92,15 @@
             }
           </td>
           <td class="whitespace-nowrap">
-            <!-- data-book-action: where Body puts the focus back after a dialog. -->
+            <!-- data-book-action: where Body puts the focus back after a dialog.
+                 Every row's actions wait while a delete runs: Body tracks one delete at a time. -->
             <p-button
               icon="pi pi-pencil"
               [text]="true"
               [rounded]="true"
               styleClass="size-11"
               [ariaLabel]="'Edit ' + book.title"
-              [disabled]="removingId() === book.id"
+              [disabled]="removingId() !== null"
               [attr.data-book-action]="'edit-' + book.id"
               (onClick)="edit.emit(book)"
             />
@@ -111,6 +112,7 @@
               styleClass="size-11"
               [ariaLabel]="'Delete ' + book.title"
               [loading]="removingId() === book.id"
+              [disabled]="removingId() !== null"
               [attr.data-book-action]="'delete-' + book.id"
               (onClick)="remove.emit(book)"
             />

@@ -246,6 +246,26 @@ describe('Body', DIALOG_SPEC_OPTIONS, () => {
       expect(await screen.findByText('No books in the store yet.')).toBeTruthy();
     });
 
+    it('blocks every row while a delete runs, so a second delete cannot start', async () => {
+      const persuasion = aBook().withTitle('Persuasion').withGenre('Fiction').build();
+      const books = new FakeBookRepository([EMMA, persuasion]).hold('remove');
+      await askToDelete(books);
+
+      await user.click(within(confirmDialog()).getByRole('button', { name: 'Delete' }));
+
+      const otherRow = ['Edit Persuasion', 'Delete Persuasion'].map((name) =>
+        screen.getByRole('button', { name }),
+      );
+      await waitFor(() =>
+        otherRow.forEach((button) => expect(button.hasAttribute('disabled')).toBe(true)),
+      );
+
+      books.pending('remove')[0].respond();
+
+      expect(await screen.findByText("'Emma' deleted.")).toBeTruthy();
+      expect(books.calls('remove')).toHaveLength(1);
+    });
+
     it('keeps the row and shows an error toast when the delete fails', async () => {
       const books = new FakeBookRepository([EMMA]);
       books.failing.remove = NETWORK_ERROR;

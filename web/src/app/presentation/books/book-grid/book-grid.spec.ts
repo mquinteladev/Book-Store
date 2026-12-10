@@ -134,7 +134,7 @@ describe('BookGrid', () => {
     expect(remove.mock.calls).toEqual([[dune]]);
   });
 
-  it("disables the row's actions and shows the overlay while its delete runs", async () => {
+  it("disables every row's actions, spins the deleting one and shows the overlay while a delete runs", async () => {
     const [dune, emma] = [aBook().withTitle('Dune').build(), aBook().withTitle('Emma').build()];
     const { container } = await renderGrid(new FakeBookRepository([dune, emma]), dune.id);
 
@@ -142,9 +142,10 @@ describe('BookGrid', () => {
     expect(deleteDune.hasAttribute('disabled')).toBe(true);
     expect(deleteDune.querySelector('.p-button-loading-icon')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Edit Dune' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Delete Emma' }).hasAttribute('disabled')).toBe(
-      false,
-    );
+    expect(screen.getByRole('button', { name: 'Delete Emma' }).hasAttribute('disabled')).toBe(true);
+    expect(
+      screen.getByRole('button', { name: 'Delete Emma' }).querySelector('.p-button-loading-icon'),
+    ).toBeNull();
     expect(container.querySelector('.p-datatable-mask')).not.toBeNull();
   });
 
