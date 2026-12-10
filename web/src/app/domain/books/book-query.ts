@@ -1,7 +1,9 @@
 import { Genre } from './genre';
 
-/** The columns the API can sort by (its whitelist). */
-export type SortField = 'title' | 'author' | 'publishedYear' | 'price' | 'stock' | 'genre';
+/** The columns the API can sort by (its whitelist), in the grid's column order. */
+export const SORT_FIELDS = ['title', 'author', 'publishedYear', 'genre', 'price', 'stock'] as const;
+
+export type SortField = (typeof SORT_FIELDS)[number];
 
 export type SortDirection = 'asc' | 'desc';
 

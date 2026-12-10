@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BookListStore } from '@application/books/book-list.store';
 import { Book } from '@domain/books/book';
-import { SortField } from '@domain/books/book-query';
+import { SORT_FIELDS } from '@domain/books/book-query';
 import { CoverImage } from '@presentation/common/cover-image/cover-image';
 import { ErrorMessage } from '@presentation/common/error-message/error-message';
 import { errorText } from '@presentation/common/error-text/error-text';
@@ -14,16 +14,6 @@ import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { map } from 'rxjs';
 import { bookCountText, emptyGenreText } from '@presentation/books/book-count';
-
-/** The columns the API can sort by, as the table names them. */
-const SORT_FIELDS: readonly SortField[] = [
-  'title',
-  'author',
-  'publishedYear',
-  'genre',
-  'price',
-  'stock',
-];
 
 /** Rows shown while the first page loads. */
 const SKELETON_ROWS = 10;
