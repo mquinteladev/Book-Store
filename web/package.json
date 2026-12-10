@@ -46,6 +46,7 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/user-event": "14.6.1",
     "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "4.1.12",
     "jsdom": "28.1.0",
     "prettier": "3.10.2",
     "typescript": "5.9.3",
