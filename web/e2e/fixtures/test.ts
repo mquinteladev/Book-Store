@@ -114,7 +114,11 @@ function isSelectListFalseAlarm(violation: Violation): boolean {
   );
 }
 
+/** Scans once every animation has finished: mid-fade, text is half transparent and fails the contrast rule. */
 export async function checkA11y(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running'),
+  );
   const { violations } = await new AxeBuilder({ page }).analyze();
   const blocking = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
