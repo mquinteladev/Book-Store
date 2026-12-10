@@ -25,6 +25,9 @@ internal static class OpenLibraryServiceCollectionExtensions
                 // Off: the resilience handler times each attempt and the whole call, and OpenLibraryCatalog adds one
                 // total timeout that also covers reading the body. HttpClient's own 100 s default would only get in the way.
                 client.Timeout = Timeout.InfiniteTimeSpan;
+
+                // A 10-result search is a few KB; the 2 GB default would let a faulty response fill memory first.
+                client.MaxResponseContentBufferSize = 1_000_000;
             })
             .AddHttpMessageHandler<CorrelationIdDelegatingHandler>()
             .AddStandardResilienceHandler()

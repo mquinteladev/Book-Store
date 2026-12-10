@@ -227,6 +227,14 @@ public sealed class OpenLibraryCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task Search_WhenTheResponseIsOver1MB_ThrowsCatalogUnavailable()
+    {
+        _openLibrary.RespondWithDocs(new { key = "/works/OL45804W", title = new string('x', 1_100_000) });
+
+        await Should.ThrowAsync<CatalogUnavailableException>(() => SearchAsync("dune"));
+    }
+
+    [Fact]
     public async Task Search_WhenOpenLibraryReturnsSomethingOtherThanJson_ThrowsCatalogUnavailable()
     {
         _openLibrary.RespondWith(HttpStatusCode.OK, "<html>Service Unavailable</html>");
