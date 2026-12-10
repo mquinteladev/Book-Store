@@ -40,7 +40,7 @@
       currentPageReportTemplate="{first}–{last} of {totalRecords}"
       [sortField]="store.query().sortBy"
       [sortOrder]="sortOrder()"
-      tableStyleClass="w-full [&_:is(th,td)]:p-2 md:[&_:is(th,td)]:px-4 md:[&_:is(th,td)]:py-3"
+      tableStyleClass="w-full [&_th]:whitespace-nowrap [&_:is(th,td)]:p-2 md:[&_:is(th,td)]:py-3 lg:[&_:is(th,td)]:px-4"
       (onLazyLoad)="onLazyLoad($event)"
     >
       <ng-template #header>
