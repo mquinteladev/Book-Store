@@ -39,9 +39,14 @@ export class ManageBooks {
     return result.ok ? { status: 'added', book: result.value } : failed(result.error);
   }
 
-  /** Sends the store details only: the Open Library fields never change after an add. */
-  async update(id: string, details: StoreDetails): Promise<UpdateOutcome> {
-    const result = await this.run(this.repository.update(id, details));
+  /**
+   * Sends the store details only: the Open Library fields never change after an add. An edit that keeps the genre
+   * can't change any genre count, so only the list reloads.
+   */
+  async update(book: Book, details: StoreDetails): Promise<UpdateOutcome> {
+    const result = await this.run(this.repository.update(book.id, details), {
+      genreCounts: details.genre !== book.genre,
+    });
     return result.ok ? { status: 'saved', book: result.value } : goneOrFailed(result.error);
   }
 
@@ -50,10 +55,10 @@ export class ManageBooks {
     return result.ok ? { status: 'removed' } : goneOrFailed(result.error);
   }
 
-  private async run<T>(command: Observable<T>): Promise<Result<T>> {
+  private async run<T>(command: Observable<T>, reload = { genreCounts: true }): Promise<Result<T>> {
     try {
       const value = await firstValueFrom(command);
-      this.reloadLists();
+      this.reloadLists(reload.genreCounts);
       return { ok: true, value };
     } catch (caught) {
       const error = caught as AppError;
@@ -62,9 +67,9 @@ export class ManageBooks {
     }
   }
 
-  private reloadLists(): void {
+  private reloadLists(genreCounts = true): void {
     this.bookList.reload();
-    this.genreCounts.refresh();
+    if (genreCounts) this.genreCounts.refresh();
   }
 }
 

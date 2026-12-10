@@ -59,7 +59,7 @@ export class EditBookDialog {
       this.closed.emit(null);
       return null;
     }
-    const outcome = await this.manage.update(this.book().id, details);
+    const outcome = await this.manage.update(this.book(), details);
     if (outcome.status === 'failed') return outcome.error;
     this.closed.emit(outcome);
     return null;

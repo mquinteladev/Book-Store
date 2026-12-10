@@ -83,13 +83,24 @@ describe('ManageBooks', () => {
       const book = aBook().withGenre('SciFi').build();
       const { manage, fake } = setUp(new FakeBookRepository([book]));
 
-      const outcome = await manage.update(book.id, NEW_DETAILS);
+      const outcome = await manage.update(book, NEW_DETAILS);
       TestBed.tick();
 
       expect(outcome).toEqual({ status: 'saved', book: expect.objectContaining(NEW_DETAILS) });
       expect(fake.calls('update').map((call) => call.args)).toEqual([[book.id, NEW_DETAILS]]);
       expect(fake.calls('list')).toHaveLength(2);
       expect(fake.calls('genreCounts')).toHaveLength(2);
+    });
+
+    it('reloads only the list when the edit keeps the genre, since no count can change', async () => {
+      const book = aBook().withGenre('History').build();
+      const { manage, fake } = setUp(new FakeBookRepository([book]));
+
+      await manage.update(book, NEW_DETAILS);
+      TestBed.tick();
+
+      expect(fake.calls('list')).toHaveLength(2);
+      expect(fake.calls('genreCounts')).toHaveLength(1);
     });
 
     it('takes a book moved to another genre out of the filtered list', async () => {
@@ -101,7 +112,7 @@ describe('ManageBooks', () => {
       TestBed.tick();
       expect(bookList.books().map(({ id }) => id)).toContain(book.id);
 
-      await manage.update(book.id, NEW_DETAILS);
+      await manage.update(book, NEW_DETAILS);
       TestBed.tick();
 
       expect(bookList.books().map(({ id }) => id)).not.toContain(book.id);
@@ -111,7 +122,7 @@ describe('ManageBooks', () => {
     it('reports a book deleted meanwhile as gone, not as a failure, and reloads the lists', async () => {
       const { manage, fake } = setUp();
 
-      const outcome = await manage.update('deleted-id', NEW_DETAILS);
+      const outcome = await manage.update(aBook().withGenre('History').build(), NEW_DETAILS);
       TestBed.tick();
 
       expect(outcome).toEqual({ status: 'gone' });
@@ -123,7 +134,7 @@ describe('ManageBooks', () => {
       const { manage, fake } = setUp();
       fake.failing.update = NETWORK_ERROR;
 
-      const outcome = await manage.update('any-id', NEW_DETAILS);
+      const outcome = await manage.update(aBook().build(), NEW_DETAILS);
       TestBed.tick();
 
       expect(outcome).toEqual({ status: 'failed', error: NETWORK_ERROR });
