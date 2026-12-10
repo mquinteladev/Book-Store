@@ -60,6 +60,19 @@ dotnet format api/BookStore.slnx --verify-no-changes
 
 The tests need no network: Open Library is replaced by a stub, and each test gets its own in-memory SQLite database.
 
+## What the tests cover
+
+- **API:** validators and handlers run on a real in-memory SQLite database; the Open Library client runs against a
+  stub that can be slow, fail or send bad data; the HTTP tests check status codes, error bodies, CORS, rate limits and
+  security headers.
+- **Web client:** the stores, the repository and its error mapping, and each component driven the way a user would,
+  with a fake repository.
+- **End to end:** the real API and web client in Chromium, with a fake Open Library: paging, sorting, the genre filter,
+  adding, editing and deleting, a failed search, long titles and keyboard focus. Every test fails on a console error,
+  and the main screens are scanned with axe for accessibility.
+- **Shared contracts:** the JSON files in `/contracts` are checked against real API responses and read by the web
+  client's tests, so the two sides can't drift apart.
+
 ## Configuration
 
 Settings are in `api/src/BookStore.Api/appsettings.json`; any of them can be overridden with an environment variable.
@@ -117,7 +130,6 @@ The hand-written SQL query (books per genre) is in
   and refusing them would hide real books. Duplicates are still caught by the work key.
 - **The description is typed in by hand.** The spec accepts a manual description, and fetching it would add an Open
   Library call each time a book is added.
-
 - **The Header, Body and Footer share one signal store** instead of inputs and outputs: they share state, so the
   state has one owner, in the application layer.
 - **The web client mirrors the API's limits** for instant feedback, and a test compares them with a file the API
