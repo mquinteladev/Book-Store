@@ -3,6 +3,7 @@ import { AppError } from '@domain/common/app-error';
 import { CatalogRepository } from '@domain/catalog/catalog-repository';
 import { CatalogResult } from '@domain/catalog/catalog-result';
 import {
+  DIALOG_SPEC_OPTIONS,
   chooseCatalogResult,
   dialog,
   fillStoreDetails,
@@ -60,7 +61,7 @@ function fieldError(control: HTMLElement): string | undefined {
 }
 const price = () => within(step2()).getByRole('spinbutton', { name: 'Price (USD)' });
 
-describe('AddBookDialog', () => {
+describe('AddBookDialog', DIALOG_SPEC_OPTIONS, () => {
   useDialogFriendlyQueries();
 
   describe('step 1: search', () => {

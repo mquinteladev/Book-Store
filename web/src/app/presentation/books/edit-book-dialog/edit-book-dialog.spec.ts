@@ -1,7 +1,13 @@
 import { BookRepository } from '@domain/books/book-repository';
 import { NETWORK_ERROR } from '@testing/app-errors';
 import { aBook } from '@testing/book-builder';
-import { dialog, fillStoreDetails, useDialogFriendlyQueries, user } from '@testing/book-dialogs';
+import {
+  DIALOG_SPEC_OPTIONS,
+  dialog,
+  fillStoreDetails,
+  useDialogFriendlyQueries,
+  user,
+} from '@testing/book-dialogs';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { EditBookDialog } from './edit-book-dialog';
@@ -29,7 +35,7 @@ const editDialog = () => dialog("Edit 'Dune'");
 const field = (role: string, name: string) => within(editDialog()).getByRole(role, { name });
 const save = () => user.click(within(editDialog()).getByRole('button', { name: 'Save' }));
 
-describe('EditBookDialog', () => {
+describe('EditBookDialog', DIALOG_SPEC_OPTIONS, () => {
   useDialogFriendlyQueries();
 
   it('shows the book and its store details, prefilled from the row', async () => {
