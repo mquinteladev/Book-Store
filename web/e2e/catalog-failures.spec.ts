@@ -13,7 +13,8 @@ test('a failed search says Open Library is unavailable, and Try again recovers',
   const alert = step1.getByRole('alert');
   await expect(alert).toContainText(UNAVAILABLE);
   await expect(alert).not.toContainText("Can't reach");
-  // The error text must keep its contrast on the message's tinted background.
+  // The error text must keep its contrast on the message's tinted background, once the message has faded in.
+  await expect(page.locator('.p-message-enter-active')).toHaveCount(0);
   await checkA11y(page);
 
   // Down for one API request, then up.
