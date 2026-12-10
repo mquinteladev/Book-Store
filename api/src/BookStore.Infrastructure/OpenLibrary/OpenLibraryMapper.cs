@@ -29,8 +29,8 @@ internal static class OpenLibraryMapper
 
         return new CatalogResultDto(
             doc.Key!,
-            Truncate(doc.Title!, BookRules.MaxTitleLength),
-            Truncate(JoinAuthors(doc.AuthorName), BookRules.MaxAuthorLength),
+            Truncate(ControlCharactersToSpaces(doc.Title!), BookRules.MaxTitleLength),
+            Truncate(ControlCharactersToSpaces(JoinAuthors(doc.AuthorName)), BookRules.MaxAuthorLength),
             isbn,
             ValidPublishedYear(doc.FirstPublishYear, currentYear),
             BuildCoverUrl(doc.CoverI, isbn));
@@ -53,6 +53,16 @@ internal static class OpenLibraryMapper
         coverId is not null ? $"{BookRules.OpenLibraryCoversBaseUrl}b/id/{coverId}-M.jpg"
         : isbn is not null ? $"{BookRules.OpenLibraryCoversBaseUrl}b/isbn/{isbn}-M.jpg"
         : null;
+
+    // Adding a book rejects control characters, so a result carrying one could never be added otherwise.
+    private static string ControlCharactersToSpaces(string value) =>
+        string.Create(value.Length, value, (span, text) =>
+        {
+            for (var i = 0; i < text.Length; i++)
+            {
+                span[i] = char.IsControl(text[i]) ? ' ' : text[i];
+            }
+        });
 
     private static string Truncate(string value, int maxLength) => value.Length <= maxLength ? value : value[..maxLength];
 }

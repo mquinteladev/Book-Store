@@ -70,6 +70,22 @@ public sealed class OpenLibraryCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task Search_TurnsControlCharactersInTitleAndAuthorIntoSpaces()
+    {
+        _openLibrary.RespondWithDocs(new
+        {
+            key = "/works/OL45804W",
+            title = "Dune\nMessiah",
+            author_name = new[] { "Frank\tHerbert" },
+        });
+
+        var item = (await SearchAsync("dune messiah")).Items.ShouldHaveSingleItem();
+
+        item.Title.ShouldBe("Dune Messiah");
+        item.Author.ShouldBe("Frank Herbert");
+    }
+
+    [Fact]
     public async Task Search_JoinsMultipleAuthors()
     {
         _openLibrary.RespondWithDocs(new

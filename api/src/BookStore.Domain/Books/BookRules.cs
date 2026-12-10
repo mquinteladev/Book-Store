@@ -37,6 +37,11 @@ public static partial class BookRules
     public static bool IsValidPublishedYear(int year, int currentYear) => year >= 0 && year <= currentYear + 1;
 
     /// <summary>
+    /// No line breaks or other control characters: the text is logged, so one could forge a log line.
+    /// </summary>
+    public static bool HasNoControlCharacters(string? text) => text is null || !text.Any(char.IsControl);
+
+    /// <summary>
     /// A work key such as "/works/OL45804W": the catalog only offers these, and adding a book only accepts these.
     /// </summary>
     public static bool IsOpenLibraryWorkKey(string key) => WorkKeyPattern().IsMatch(key);

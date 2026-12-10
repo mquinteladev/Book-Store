@@ -164,4 +164,14 @@ public sealed class AddBookValidatorTests
 
         _validator.TestValidate(command).ShouldHaveValidationErrorFor(x => x.CoverUrl);
     }
+
+    [Theory]
+    [InlineData("Dune\n[10:00:00 INF] fake line")]
+    [InlineData("Dune\r")]
+    [InlineData("Dune\u0007")]
+    public void AddBook_WithAControlCharacterInTitleOrAuthor_IsRejected(string text)
+    {
+        _validator.TestValidate(ValidCommand with { Title = text }).ShouldHaveValidationErrorFor(x => x.Title);
+        _validator.TestValidate(ValidCommand with { Author = text }).ShouldHaveValidationErrorFor(x => x.Author);
+    }
 }

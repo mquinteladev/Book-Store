@@ -5,6 +5,9 @@ namespace BookStore.Application.Features.Books.AddBook;
 
 public sealed class AddBookValidator : AbstractValidator<AddBookCommand>
 {
+    private const string NoControlCharactersMessage =
+        "'{PropertyName}' can't contain line breaks or other control characters.";
+
     public AddBookValidator(TimeProvider timeProvider)
     {
         RuleFor(x => x.OpenLibraryKey)
@@ -12,8 +15,17 @@ public sealed class AddBookValidator : AbstractValidator<AddBookCommand>
             .Must(key => key is not null && BookRules.IsOpenLibraryWorkKey(key))
             .WithMessage("'{PropertyName}' must be an Open Library work key such as '/works/OL45804W'.");
 
-        RuleFor(x => x.Title).NotEmpty().MaximumLength(BookRules.MaxTitleLength);
-        RuleFor(x => x.Author).NotEmpty().MaximumLength(BookRules.MaxAuthorLength);
+        RuleFor(x => x.Title)
+            .NotEmpty()
+            .MaximumLength(BookRules.MaxTitleLength)
+            .Must(BookRules.HasNoControlCharacters)
+            .WithMessage(NoControlCharactersMessage);
+
+        RuleFor(x => x.Author)
+            .NotEmpty()
+            .MaximumLength(BookRules.MaxAuthorLength)
+            .Must(BookRules.HasNoControlCharacters)
+            .WithMessage(NoControlCharactersMessage);
 
         RuleFor(x => x.Isbn)
             .Must(isbn => isbn is null || BookRules.IsValidIsbn(isbn))
