@@ -124,8 +124,13 @@ The hand-written SQL query (books per genre) is in
 - **Open Library gets 3 s per attempt and 8 s in total.** Most searches take under 2.5 s. When Open Library is slow on a
   query it hasn't cached, the search ends with a 503 that asks the user to try again in a moment. A second search is
   usually fast, because Open Library has cached the query by then.
-- **Prices are stored as SQLite `REAL`**, because EF Core can't sort a SQLite `decimal`. Prices have at most 2 decimals
-  and no arithmetic runs in SQL, so they read back exactly.
+- **Prices are stored as integer cents** (19.99 as 1999); C#, JSON and the web client still use decimal prices.
+  SQLite has no exact decimal type. EF Core 10 can sort a `decimal` stored as `TEXT`, but a CHECK constraint or a raw
+  SQL tool compares that text as text, so `'9.00'` would count as more than `'10000'`. Whole cents are exact, sort as
+  numbers and let CHECK constraints guard the price and stock limits. A sum in SQL is exact; an average in LINQ would
+  drop a fraction of a cent, so none is used.
+- **Price and stock limits are checked three times:** by the validator (an error on each field), by the `Book` entity
+  (no code path can build a book past a limit), and by CHECK constraints in the database (nor can a manual edit).
 - **ISBN is optional**, although the spec's field table lists it as a plain string. Many Open Library works have no ISBN,
   and refusing them would hide real books. Duplicates are still caught by the work key.
 - **The description is typed in by hand.** The spec accepts a manual description, and fetching it would add an Open
@@ -170,7 +175,6 @@ would add:
   today.
 - Re-fetch the chosen book by its key on save, instead of trusting the client's copy.
 - Add optimistic concurrency to edits; today the last save wins.
-- Store prices as integer cents if they are ever added up in SQL.
 - Add an audit table with user names once there is a login.
 - For production, allow only known CORS origins and host names.
 - Keep the genre filter, page and sort in the URL, so a view can be bookmarked and shared.
