@@ -1,3 +1,4 @@
+using System.Globalization;
 using BookStore.Domain.Books;
 using BookStore.Domain.Common;
 
@@ -34,25 +35,53 @@ public class BookTests
     }
 
     [Theory]
-    [InlineData(0)]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("-0.01")]
+    [InlineData("10000.01")]
+    [InlineData("50000")]
+    public void Create_WithPriceOutOfRange_Throws(string price)
+    {
+        Should.Throw<DomainException>(() => CreateBook(price: Decimal(price)));
+    }
+
+    [Theory]
+    [InlineData("19.999")]
+    [InlineData("0.001")]
+    public void Create_WithPriceOverTwoDecimals_Throws(string price)
+    {
+        Should.Throw<DomainException>(() => CreateBook(price: Decimal(price)));
+    }
+
+    [Theory]
+    [InlineData("0.01")]
+    [InlineData("19.99")]
+    [InlineData("20")]
+    [InlineData("20.00")]
+    [InlineData("10000")]
+    public void Create_WithPriceAtLimitsOrInRange_IsAllowed(string price)
+    {
+        var book = CreateBook(price: Decimal(price));
+
+        book.Price.ShouldBe(Decimal(price));
+    }
+
+    [Theory]
     [InlineData(-1)]
-    public void Create_WithNonPositivePrice_Throws(decimal price)
+    [InlineData(100_001)]
+    public void Create_WithStockOutOfRange_Throws(int stock)
     {
-        Should.Throw<DomainException>(() => CreateBook(price: price));
+        Should.Throw<DomainException>(() => CreateBook(stock: stock));
     }
 
-    [Fact]
-    public void Create_WithNegativeStock_Throws()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100_000)]
+    public void Create_WithStockAtLimits_IsAllowed(int stock)
     {
-        Should.Throw<DomainException>(() => CreateBook(stock: -1));
-    }
+        var book = CreateBook(stock: stock);
 
-    [Fact]
-    public void Create_WithZeroStock_IsAllowed()
-    {
-        var book = CreateBook(stock: 0);
-
-        book.Stock.ShouldBe(0);
+        book.Stock.ShouldBe(stock);
     }
 
     [Theory]
@@ -107,6 +136,36 @@ public class BookTests
         book.Stock.ShouldBe(5);
         book.Description.ShouldBeNull();
     }
+
+    // Create and update share UpdateStoreDetails; these prove an existing book can't be pushed past a limit either.
+    [Theory]
+    [InlineData("10000.01", 5)]
+    [InlineData("19.999", 5)]
+    [InlineData("19.99", 100_001)]
+    public void UpdateStoreDetails_PastALimit_ThrowsAndKeepsPreviousValues(string price, int stock)
+    {
+        var book = CreateBook(genre: Genre.SciFi, price: 19.99m, stock: 5);
+
+        Should.Throw<DomainException>(() => book.UpdateStoreDetails(Genre.History, Decimal(price), stock, description: null));
+
+        book.Genre.ShouldBe(Genre.SciFi);
+        book.Price.ShouldBe(19.99m);
+        book.Stock.ShouldBe(5);
+    }
+
+    [Fact]
+    public void UpdateStoreDetails_AtEveryUpperLimit_IsAllowed()
+    {
+        var book = CreateBook();
+
+        book.UpdateStoreDetails(Genre.History, price: BookRules.MaxPrice, stock: BookRules.MaxStock, description: null);
+
+        book.Price.ShouldBe(10_000m);
+        book.Stock.ShouldBe(100_000);
+    }
+
+    // Attributes can't hold decimals, so the cases are written as text.
+    private static decimal Decimal(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
 
     private static Book CreateBook(
         string openLibraryKey = "/works/OL45804W",

@@ -65,8 +65,15 @@ public sealed class Book : IAuditable
     public void UpdateStoreDetails(Genre genre, decimal price, int stock, string? description)
     {
         Require(Enum.IsDefined(genre), $"'{genre}' is not a known genre.");
-        Require(price > 0, "Price must be greater than zero.");
-        Require(stock >= 0, "Stock cannot be negative.");
+        Require(
+            price > 0 && price <= BookRules.MaxPrice,
+            $"Price must be greater than zero and at most {BookRules.MaxPrice}.");
+        Require(
+            BookRules.HasValidPriceDecimals(price),
+            $"Price can have at most {BookRules.PriceDecimals} decimal places.");
+        Require(
+            stock >= 0 && stock <= BookRules.MaxStock,
+            $"Stock must be from 0 to {BookRules.MaxStock}.");
 
         Genre = genre;
         Price = price;
