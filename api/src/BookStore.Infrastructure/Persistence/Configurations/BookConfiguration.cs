@@ -1,7 +1,9 @@
 using BookStore.Domain.Books;
+using BookStore.Infrastructure.Persistence.Converters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using static System.FormattableString;
 
 namespace BookStore.Infrastructure.Persistence.Configurations;
 
@@ -14,6 +16,18 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
 
     public void Configure(EntityTypeBuilder<Book> book)
     {
+        // The last line of defence: the entity already enforces these, so only a bug or a manual edit can trip them.
+        // The limits come from BookRules, so they can't drift from the domain's.
+        book.ToTable(table =>
+        {
+            table.HasCheckConstraint(
+                "CK_Books_Price",
+                Invariant($"\"Price\" > 0 AND \"Price\" <= {PriceInCentsConverter.ToCents(BookRules.MaxPrice)}"));
+            table.HasCheckConstraint(
+                "CK_Books_Stock",
+                Invariant($"\"Stock\" >= 0 AND \"Stock\" <= {BookRules.MaxStock}"));
+        });
+
         book.HasKey(b => b.Id);
 
         book.Property(b => b.Title)
@@ -27,9 +41,9 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
         book.Property(b => b.Description)
             .HasMaxLength(BookRules.MaxDescriptionLength);
 
-        // SQLite can't ORDER BY decimal; with 2 decimals and a 10 000 cap, double is exact enough.
+        // Whole cents in an INTEGER column: exact, and sorted and compared as a number (see PriceInCentsConverter).
         book.Property(b => b.Price)
-            .HasConversion<double>();
+            .HasConversion(new PriceInCentsConverter());
 
         // Readable rows, and the hand-written genre query groups by name.
         book.Property(b => b.Genre)

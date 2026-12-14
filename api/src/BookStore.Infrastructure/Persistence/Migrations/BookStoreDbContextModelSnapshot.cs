@@ -50,8 +50,8 @@ namespace BookStore.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<double>("Price")
-                        .HasColumnType("REAL");
+                    b.Property<long>("Price")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("PublishedYear")
                         .HasColumnType("INTEGER");
@@ -76,7 +76,12 @@ namespace BookStore.Infrastructure.Persistence.Migrations
                     b.HasIndex("OpenLibraryKey")
                         .IsUnique();
 
-                    b.ToTable("Books");
+                    b.ToTable("Books", t =>
+                        {
+                            t.HasCheckConstraint("CK_Books_Price", "\"Price\" > 0 AND \"Price\" <= 1000000");
+
+                            t.HasCheckConstraint("CK_Books_Stock", "\"Stock\" >= 0 AND \"Stock\" <= 100000");
+                        });
                 });
 #pragma warning restore 612, 618
         }
