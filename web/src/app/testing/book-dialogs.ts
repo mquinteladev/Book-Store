@@ -53,9 +53,8 @@ export interface StoreDetailsInput {
 }
 
 /**
- * Fills the store details form through its controls: Stock's `p-inputNumber` can't be typed into in jsdom, so values
- * are set on the form control, as a user's typing would end. Price is a plain text input: specs about what a user
- * types there type into it.
+ * Fills the store details form through its controls, as a user's typing would end: Genre's select can't be typed
+ * into in jsdom. Price and Stock are plain text inputs: specs about what a user types there type into them.
  */
 export async function fillStoreDetails(
   fixture: ComponentFixture<unknown>,

@@ -69,15 +69,18 @@
 
     <div class="flex flex-col gap-1">
       <label for="book-stock" class="font-medium">Stock</label>
-      <p-inputNumber
-        inputId="book-stock"
+      <!-- Text, not a number box: a number box drops the point in "2.5" and saves 25 (see CountInput). -->
+      <input
+        id="book-stock"
+        pInputText
+        appCountInput
         class="w-full"
         formControlName="stock"
-        [useGrouping]="true"
-        [maxFractionDigits]="0"
+        placeholder="0"
         [readonly]="saving()"
         [invalid]="!!errors().stock"
-        [pt]="{ pcInputText: { root: aria().stock } }"
+        [attr.aria-invalid]="aria().stock['aria-invalid']"
+        [attr.aria-describedby]="aria().stock['aria-describedby']"
       />
       <small id="book-stock-hint" class="text-sm text-surface-600">
         Copies on hand. Leave blank for 0.

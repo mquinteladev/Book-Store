@@ -27,6 +27,7 @@ import { BOOK_RULES } from '@domain/books/book-rules';
 import { Genre, GENRES } from '@domain/books/genre';
 import { AppError } from '@domain/common/app-error';
 import { formatCount } from '@presentation/books/book-count';
+import { CountInput } from '@presentation/books/store-details-form/count-input/count-input';
 import { CoverImage } from '@presentation/common/cover-image/cover-image';
 import { errorText } from '@presentation/common/error-text/error-text';
 import {
@@ -35,7 +36,6 @@ import {
 } from '@presentation/books/store-details-form/price-input/price-input';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
@@ -127,11 +127,11 @@ export type SaveDetails = (details: StoreDetails) => Promise<AppError | null>;
     ReactiveFormsModule,
     NgTemplateOutlet,
     SelectModule,
-    InputNumberModule,
     InputGroupModule,
     InputGroupAddonModule,
     InputTextModule,
     PriceInput,
+    CountInput,
     TextareaModule,
     MessageModule,
     CoverImage,
@@ -186,7 +186,7 @@ export class StoreDetailsForm implements OnInit {
 
   /**
    * `aria-required`, `aria-invalid` and `aria-describedby` of each field: its hint, plus its error while one shows.
-   * Set through PrimeNG's pass-through, as the select and the number inputs have no inputs for all of them.
+   * Bound as attributes on the text inputs, and through PrimeNG's pass-through on the select.
    */
   protected readonly aria = computed(() => {
     const errors = this.errors();

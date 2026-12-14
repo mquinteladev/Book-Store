@@ -8,6 +8,7 @@ import {
   useDialogFriendlyQueries,
   user,
 } from '@testing/book-dialogs';
+import { COUNT_FORMAT_MESSAGE } from '@presentation/books/store-details-form/count-input/count-input';
 import { PRICE_FORMAT_MESSAGE } from '@presentation/books/store-details-form/price-input/price-input';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { render, screen, waitFor, within } from '@testing-library/angular';
@@ -48,7 +49,7 @@ describe('EditBookDialog', SLOW_SPEC_OPTIONS, () => {
     expect(summary).toContain('9780441172719');
     expect(field('combobox', 'Genre').textContent).toContain('SciFi');
     expect((field('textbox', 'Price (USD)') as HTMLInputElement).value).toBe('19.99');
-    expect((field('spinbutton', 'Stock') as HTMLInputElement).value).toBe('2');
+    expect((field('textbox', 'Stock') as HTMLInputElement).value).toBe('2');
     expect((field('textbox', 'Description') as HTMLTextAreaElement).value).toBe('');
   });
 
@@ -86,6 +87,36 @@ describe('EditBookDialog', SLOW_SPEC_OPTIONS, () => {
     await save();
 
     expect(books.calls('update').map((call) => call.args[1].price)).toEqual([24.5]);
+  });
+
+  it('shows a stock of 1250 with its thousands separator', async () => {
+    const book = { ...DUNE, stock: 1250 };
+    const view = await render(EditBookDialog, {
+      providers: [{ provide: BookRepository, useValue: new FakeBookRepository([book]) }],
+      inputs: { book },
+    });
+    await view.fixture.whenStable();
+
+    expect((field('textbox', 'Stock') as HTMLInputElement).value).toBe('1,250');
+  });
+
+  it('refuses a retyped stock of "2.5", and saves it once written as a whole number', async () => {
+    const { books, closed } = await renderDialog();
+    const stock = field('textbox', 'Stock');
+    await user.clear(stock);
+    await user.type(stock, '2.5');
+
+    await save();
+
+    expect(editDialog().textContent).toContain(COUNT_FORMAT_MESSAGE);
+    expect(books.calls('update')).toHaveLength(0);
+    expect(closed).not.toHaveBeenCalled();
+
+    await user.clear(stock);
+    await user.type(stock, '1,250');
+    await save();
+
+    expect(books.calls('update').map((call) => call.args[1].stock)).toEqual([1250]);
   });
 
   it('closes without a request when nothing was changed', async () => {

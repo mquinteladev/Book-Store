@@ -31,7 +31,7 @@ test('adds a book found in Open Library, and it is still listed after a reload',
   // The list fades out for a moment; axe below checks the form, not a closing list.
   await expect(sciFi).toBeHidden();
   await step2.getByRole('textbox', { name: 'Price (USD)' }).pressSequentially('19.99');
-  const stock = step2.getByRole('spinbutton', { name: 'Stock' });
+  const stock = step2.getByRole('textbox', { name: 'Stock' });
   await stock.selectText();
   await stock.pressSequentially('2');
   await checkA11y(page);

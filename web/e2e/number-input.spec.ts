@@ -5,6 +5,7 @@ import { checkA11y, expect, test, uniqueTerm } from './fixtures/test';
 
 const FORMAT_MESSAGE =
   'Enter the price with a point before the cents, for example 19.99 or 1,250.00.';
+const COUNT_MESSAGE = 'Enter whole copies, for example 2 or 1,250.';
 
 /** Opens a book's edit dialog and waits until it has opened: the dialog focuses Genre then, which would take keys. */
 async function openEdit(page: Page, title: string): Promise<Locator> {
@@ -89,4 +90,37 @@ test('reports a third decimal, or one only the text can show, instead of cutting
   await expect(price).toHaveValue(tooPrecise);
   await expect(price).toBeFocused();
   expect((await api.get<BookDto>(`/api/books/${book.id}`)).price).toBe(9.99);
+});
+
+// A number box dropped the point or the comma and saved these as 25, 25, 12345 and 13 copies without a word.
+test('refuses a stock that is not a whole number, and saves one written with a thousands comma', async ({
+  page,
+  api,
+}) => {
+  const book = await api.addTitled(`0 Stock ${uniqueTerm()}`, { stock: 3 });
+  await page.goto('/');
+  const editDialog = await openEdit(page, book.title);
+  const stock = editDialog.getByRole('textbox', { name: 'Stock' });
+  const error = editDialog.getByText(COUNT_MESSAGE);
+
+  for (const text of ['2,5', '2.5', '12.345', '1e3']) {
+    await stock.selectText();
+    await stock.pressSequentially(text);
+    await expect(stock).toHaveValue(text);
+    await editDialog.getByRole('button', { name: 'Save' }).click();
+
+    await expect(error, `typed ${text}`).toBeVisible();
+    await expect(stock).toHaveAttribute('aria-invalid', 'true');
+    await expect(stock).toBeFocused();
+  }
+  await checkA11y(page);
+  expect((await api.get<BookDto>(`/api/books/${book.id}`)).stock).toBe(3);
+
+  await stock.selectText();
+  await stock.pressSequentially('1,000');
+  await expect(error).toBeHidden();
+  await editDialog.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.getByText(`'${book.title}' saved.`)).toBeVisible();
+  expect((await api.get<BookDto>(`/api/books/${book.id}`)).stock).toBe(1000);
 });

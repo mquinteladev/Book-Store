@@ -12,6 +12,7 @@ import {
   useDialogFriendlyQueries,
   user,
 } from '@testing/book-dialogs';
+import { COUNT_FORMAT_MESSAGE } from '@presentation/books/store-details-form/count-input/count-input';
 import { PRICE_FORMAT_MESSAGE } from '@presentation/books/store-details-form/price-input/price-input';
 import { DUPLICATE_ERROR, NETWORK_ERROR } from '@testing/app-errors';
 import { aCatalogResult, aCatalogSearchResult } from '@testing/catalog-result-builder';
@@ -61,6 +62,12 @@ function fieldError(control: HTMLElement): string | undefined {
     ?.textContent?.trim();
 }
 const price = () => within(step2()).getByRole('textbox', { name: 'Price (USD)' });
+const stock = () => within(step2()).getByRole('textbox', { name: 'Stock' }) as HTMLInputElement;
+/** Replaces what Stock shows (0 for a new book) with `typed`, as a user would. */
+async function typeStock(typed: string): Promise<void> {
+  await user.clear(stock());
+  if (typed !== '') await user.type(stock(), typed);
+}
 
 describe('AddBookDialog', SLOW_SPEC_OPTIONS, () => {
   useDialogFriendlyQueries();
@@ -275,7 +282,7 @@ describe('AddBookDialog', SLOW_SPEC_OPTIONS, () => {
 
       await save();
 
-      const role = { Genre: 'combobox', 'Price (USD)': 'textbox' }[label] ?? 'spinbutton';
+      const role = label === 'Genre' ? 'combobox' : 'textbox';
       expect(fieldError(within(step2()).getByRole(role, { name: label }))).toBe(message);
       expect(books.calls('add')).toEqual([]);
     });
@@ -408,6 +415,76 @@ describe('AddBookDialog', SLOW_SPEC_OPTIONS, () => {
       await save();
 
       expect(books.calls('add')[0].args[0].stock).toBe(0);
+    });
+
+    // Typed, as a user would. A number box dropped the point or the comma and saved these as 25, 25, 12345 and 13.
+    it.each(['2,5', '2.5', '12.345', '1e3', '2 copies'])(
+      'refuses the typed stock %j with the whole-number hint and sends nothing',
+      async (typed) => {
+        const { books, fixture } = await renderDialog();
+        await goToStoreDetails('dune', 'Dune');
+        await fillStoreDetails(fixture, { genre: 'SciFi', price: 19.99 });
+        await typeStock(typed);
+
+        await save();
+
+        expect(fieldError(stock())).toBe(COUNT_FORMAT_MESSAGE);
+        expect(stock().getAttribute('aria-invalid')).toBe('true');
+        expect(stock().value).toBe(typed);
+        expect(document.activeElement).toBe(stock());
+        expect(books.calls('add')).toEqual([]);
+      },
+    );
+
+    it.each(['-3', '100001', '9'.repeat(400), '2.5'])(
+      'keeps the refused stock %j as typed after leaving the field',
+      async (typed) => {
+        await renderDialog();
+        await goToStoreDetails('dune', 'Dune');
+        await typeStock(typed);
+        await user.tab();
+
+        expect(stock().value).toBe(typed);
+        expect(fieldError(stock())).toBeDefined();
+      },
+    );
+
+    it.each([
+      ['2', 2, '2'],
+      ['1000', 1000, '1,000'],
+      ['1,000', 1000, '1,000'],
+      ['007', 7, '7'],
+      ['100,000', 100_000, '100,000'],
+      ['', 0, ''],
+    ])(
+      'saves the typed stock %j as %d, shown as %j once the field is left',
+      async (typed, saved, shown) => {
+        const { books, fixture } = await renderDialog();
+        await goToStoreDetails('dune', 'Dune');
+        await fillStoreDetails(fixture, { genre: 'SciFi', price: 19.99 });
+        await typeStock(typed);
+        await user.tab();
+
+        expect(stock().value).toBe(shown);
+        expect(fieldError(stock())).toBeUndefined();
+        await save();
+        expect(books.calls('add').map((call) => call.args[0].stock)).toEqual([saved]);
+      },
+    );
+
+    it('clears the whole-number hint once the typed stock is fixed', async () => {
+      const { books, fixture } = await renderDialog();
+      await goToStoreDetails('dune', 'Dune');
+      await fillStoreDetails(fixture, { genre: 'SciFi', price: 19.99 });
+      await typeStock('2,5');
+      await user.tab();
+      expect(fieldError(stock())).toBe(COUNT_FORMAT_MESSAGE);
+
+      await typeStock('25');
+
+      expect(fieldError(stock())).toBeUndefined();
+      await save();
+      expect(books.calls('add').map((call) => call.args[0].stock)).toEqual([25]);
     });
 
     it('sends one request when Save is pressed again or Enter is hit while saving', async () => {
