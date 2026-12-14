@@ -30,6 +30,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     // A missing or null required field is a 400, instead of silently becoming Fiction, 0 or null.
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
     options.SerializerOptions.RespectNullableAnnotations = true;
+
+    // Numbers must be JSON numbers: the web defaults would also read "15.99", a string the contract doesn't allow.
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 
 builder.Services.AddOpenApi();

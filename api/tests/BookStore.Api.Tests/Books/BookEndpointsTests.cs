@@ -45,6 +45,39 @@ public sealed class BookEndpointsTests : IDisposable
         errors.Select(error => error.Key).ShouldBe(["openLibraryKey", "price"], ignoreOrder: true);
     }
 
+    // The contract's numbers are JSON numbers. A number in a string ("15.99") is refused like any other bad body,
+    // instead of being read: the default web JSON options would accept it.
+    [Theory]
+    [InlineData("price", "\"15.99\"")]
+    [InlineData("price", "\"15,99\"")]
+    [InlineData("stock", "\"3\"")]
+    [InlineData("publishedYear", "\"1951\"")]
+    public async Task PostBook_WithANumberSentAsAString_Returns400(string field, string json)
+    {
+        var request = NewBookRequest();
+        request[field] = JsonNode.Parse(json);
+
+        var response = await _client.PostAsJsonAsync("/api/books", request);
+
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        problem["detail"]!.GetValue<string>().ShouldBe("The request body or one of its parameters is not valid.");
+    }
+
+    [Fact]
+    public async Task PutBook_WithAPriceSentAsAString_Returns400AndKeepsThePrice()
+    {
+        var created = await (await _client.PostAsJsonAsync("/api/books", NewBookRequest()))
+            .Content.ReadFromJsonAsync<JsonObject>();
+        var id = created!["id"]!.GetValue<string>();
+        var update = new JsonObject { ["genre"] = "SciFi", ["price"] = "9999.34", ["stock"] = 3, ["description"] = null };
+
+        var response = await _client.PutAsJsonAsync($"/api/books/{id}", update);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        var book = await _client.GetFromJsonAsync<JsonObject>($"/api/books/{id}");
+        book!["price"]!.GetValue<decimal>().ShouldBe(15.99m);
+    }
+
     [Theory]
     [InlineData("2")]
     [InlineData("\"Poetry\"")]
