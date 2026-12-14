@@ -45,18 +45,22 @@
       <label for="book-price" class="font-medium">
         Price (USD) <span aria-hidden="true">*</span>
       </label>
-      <p-inputNumber
-        inputId="book-price"
-        class="w-full"
-        formControlName="price"
-        mode="currency"
-        currency="USD"
-        locale="en-US"
-        [maxFractionDigits]="priceDecimals"
-        [readonly]="saving()"
-        [invalid]="!!errors().price"
-        [pt]="{ pcInputText: { root: aria().price } }"
-      />
+      <!-- Text, not a number box: a number box drops the comma in "19,99" and saves 1,999 (see PriceInput). -->
+      <p-inputgroup>
+        <p-inputgroup-addon aria-hidden="true">$</p-inputgroup-addon>
+        <input
+          id="book-price"
+          pInputText
+          appPriceInput
+          formControlName="price"
+          placeholder="0.00"
+          [readonly]="saving()"
+          [invalid]="!!errors().price"
+          [attr.aria-required]="aria().price['aria-required']"
+          [attr.aria-invalid]="aria().price['aria-invalid']"
+          [attr.aria-describedby]="aria().price['aria-describedby']"
+        />
+      </p-inputgroup>
       <ng-container
         [ngTemplateOutlet]="fieldError"
         [ngTemplateOutletContext]="{ $implicit: errors().price, id: errorId('price') }"

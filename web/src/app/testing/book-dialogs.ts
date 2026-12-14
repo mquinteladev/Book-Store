@@ -53,8 +53,9 @@ export interface StoreDetailsInput {
 }
 
 /**
- * Fills the store details form through its controls: `p-inputNumber` can't be typed into in jsdom, so its values are
- * set on the form control, as a user's typing would end. Typing is covered by E2E.
+ * Fills the store details form through its controls: Stock's `p-inputNumber` can't be typed into in jsdom, so values
+ * are set on the form control, as a user's typing would end. Price is a plain text input: specs about what a user
+ * types there type into it.
  */
 export async function fillStoreDetails(
   fixture: ComponentFixture<unknown>,

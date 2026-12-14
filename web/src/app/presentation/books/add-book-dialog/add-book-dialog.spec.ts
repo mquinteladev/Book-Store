@@ -12,6 +12,7 @@ import {
   useDialogFriendlyQueries,
   user,
 } from '@testing/book-dialogs';
+import { PRICE_FORMAT_MESSAGE } from '@presentation/books/store-details-form/price-input/price-input';
 import { DUPLICATE_ERROR, NETWORK_ERROR } from '@testing/app-errors';
 import { aCatalogResult, aCatalogSearchResult } from '@testing/catalog-result-builder';
 import { FakeBookRepository } from '@testing/fake-book-repository';
@@ -59,7 +60,7 @@ function fieldError(control: HTMLElement): string | undefined {
     .find((element) => element?.id.endsWith('-error'))
     ?.textContent?.trim();
 }
-const price = () => within(step2()).getByRole('spinbutton', { name: 'Price (USD)' });
+const price = () => within(step2()).getByRole('textbox', { name: 'Price (USD)' });
 
 describe('AddBookDialog', SLOW_SPEC_OPTIONS, () => {
   useDialogFriendlyQueries();
@@ -274,9 +275,76 @@ describe('AddBookDialog', SLOW_SPEC_OPTIONS, () => {
 
       await save();
 
-      const role = label === 'Genre' ? 'combobox' : 'spinbutton';
+      const role = { Genre: 'combobox', 'Price (USD)': 'textbox' }[label] ?? 'spinbutton';
       expect(fieldError(within(step2()).getByRole(role, { name: label }))).toBe(message);
       expect(books.calls('add')).toEqual([]);
+    });
+
+    // Typed, as a user would. A number box dropped the comma and saved these as 1,999 or 9.99 without a word.
+    it.each(['19,99', '9.999,34', '10.000,34', '1,23', '12 euros'])(
+      'refuses the typed price %j with the notation hint and sends nothing',
+      async (typed) => {
+        const { books, fixture } = await renderDialog();
+        await goToStoreDetails('dune', 'Dune');
+        await fillStoreDetails(fixture, { genre: 'SciFi', stock: 2 });
+        await user.type(price(), typed);
+
+        await save();
+
+        expect(fieldError(price())).toBe(PRICE_FORMAT_MESSAGE);
+        expect(price().getAttribute('aria-invalid')).toBe('true');
+        expect((price() as HTMLInputElement).value).toBe(typed);
+        expect(document.activeElement).toBe(price());
+        expect(books.calls('add')).toEqual([]);
+      },
+    );
+
+    it('reports a typed third decimal instead of cutting it off', async () => {
+      const { books, fixture } = await renderDialog();
+      await goToStoreDetails('dune', 'Dune');
+      await fillStoreDetails(fixture, { genre: 'SciFi', stock: 2 });
+      await user.type(price(), '9.999');
+
+      await save();
+
+      expect(fieldError(price())).toBe('Use at most 2 decimal places.');
+      expect(books.calls('add')).toEqual([]);
+    });
+
+    it.each([
+      ['1,250.5', 1250.5, '1,250.50'],
+      ['$19.99', 19.99, '19.99'],
+      ['1500', 1500, '1,500.00'],
+    ])(
+      'saves the typed price %j as %d, shown as %j once the field is left',
+      async (typed, saved, shown) => {
+        const { books, fixture } = await renderDialog();
+        await goToStoreDetails('dune', 'Dune');
+        await fillStoreDetails(fixture, { genre: 'SciFi', stock: 2 });
+        await user.type(price(), typed);
+        await user.tab();
+
+        expect((price() as HTMLInputElement).value).toBe(shown);
+        expect(fieldError(price())).toBeUndefined();
+        await save();
+        expect(books.calls('add').map((call) => call.args[0].price)).toEqual([saved]);
+      },
+    );
+
+    it('clears the notation hint once the typed price is fixed', async () => {
+      const { books, fixture } = await renderDialog();
+      await goToStoreDetails('dune', 'Dune');
+      await fillStoreDetails(fixture, { genre: 'SciFi', stock: 2 });
+      await user.type(price(), '19,99');
+      await user.tab();
+      expect(fieldError(price())).toBe(PRICE_FORMAT_MESSAGE);
+
+      await user.clear(price());
+      await user.type(price(), '19.99');
+
+      expect(fieldError(price())).toBeUndefined();
+      await save();
+      expect(books.calls('add').map((call) => call.args[0].price)).toEqual([19.99]);
     });
 
     it('rejects a description over 4,000 characters and sends nothing', async () => {
@@ -408,7 +476,7 @@ describe('AddBookDialog', SLOW_SPEC_OPTIONS, () => {
         const alert = await within(step2()).findByRole('alert');
         expect(alert.textContent).toContain(text);
         await waitFor(() => expect(document.activeElement?.contains(alert)).toBe(true));
-        expect((price() as HTMLInputElement).value).toBe('$19.99');
+        expect((price() as HTMLInputElement).value).toBe('19.99');
         expect(closed).not.toHaveBeenCalled();
       },
     );

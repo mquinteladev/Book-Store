@@ -29,7 +29,11 @@ import { AppError } from '@domain/common/app-error';
 import { formatCount } from '@presentation/books/book-count';
 import { CoverImage } from '@presentation/common/cover-image/cover-image';
 import { errorText } from '@presentation/common/error-text/error-text';
+import { PriceInput } from '@presentation/books/store-details-form/price-input/price-input';
+import { InputGroupModule } from 'primeng/inputgroup';
+import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
@@ -121,6 +125,10 @@ export type SaveDetails = (details: StoreDetails) => Promise<AppError | null>;
     NgTemplateOutlet,
     SelectModule,
     InputNumberModule,
+    InputGroupModule,
+    InputGroupAddonModule,
+    InputTextModule,
+    PriceInput,
     TextareaModule,
     MessageModule,
     CoverImage,
@@ -141,7 +149,6 @@ export class StoreDetailsForm implements OnInit {
 
   protected readonly genres = [...GENRES];
   protected readonly errorId = errorId;
-  protected readonly priceDecimals = BOOK_RULES.priceDecimals;
   protected readonly maxDescriptionLength = formatCount(BOOK_RULES.maxDescriptionLength);
 
   protected readonly form = new FormGroup({
@@ -253,7 +260,8 @@ export class StoreDetailsForm implements OnInit {
   private shownError(field: Field): string | null {
     const { touched, errors } = this.form.controls[field];
     if (!touched || !errors) return null;
-    const [message] = Object.values(errors);
+    // Refused price text also leaves the value empty; "Enter a price." would hide what is actually wrong.
+    const [message] = Object.values(errors['format'] ? { format: errors['format'] } : errors);
     return typeof message === 'string' ? message : null;
   }
 

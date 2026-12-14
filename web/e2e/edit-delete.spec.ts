@@ -19,7 +19,7 @@ test('edits a book and deletes another after a confirmation, and the focus lands
   const editButton = page.getByRole('button', { name: `Edit ${edited.title}` });
   await editButton.click();
   const editDialog = page.getByRole('dialog', { name: `Edit '${edited.title}'` });
-  const price = editDialog.getByRole('spinbutton', { name: 'Price (USD)' });
+  const price = editDialog.getByRole('textbox', { name: 'Price (USD)' });
   await price.selectText();
   await price.pressSequentially('24.50');
   await checkA11y(page);

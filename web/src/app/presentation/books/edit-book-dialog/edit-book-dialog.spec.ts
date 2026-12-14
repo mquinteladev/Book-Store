@@ -8,6 +8,7 @@ import {
   useDialogFriendlyQueries,
   user,
 } from '@testing/book-dialogs';
+import { PRICE_FORMAT_MESSAGE } from '@presentation/books/store-details-form/price-input/price-input';
 import { FakeBookRepository } from '@testing/fake-book-repository';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { EditBookDialog } from './edit-book-dialog';
@@ -46,7 +47,7 @@ describe('EditBookDialog', SLOW_SPEC_OPTIONS, () => {
     expect(summary).toContain('1965');
     expect(summary).toContain('9780441172719');
     expect(field('combobox', 'Genre').textContent).toContain('SciFi');
-    expect((field('spinbutton', 'Price (USD)') as HTMLInputElement).value).toBe('$19.99');
+    expect((field('textbox', 'Price (USD)') as HTMLInputElement).value).toBe('19.99');
     expect((field('spinbutton', 'Stock') as HTMLInputElement).value).toBe('2');
     expect((field('textbox', 'Description') as HTMLTextAreaElement).value).toBe('');
   });
@@ -66,6 +67,25 @@ describe('EditBookDialog', SLOW_SPEC_OPTIONS, () => {
         book: expect.objectContaining({ id: DUNE.id, price: 24.5 }),
       }),
     );
+  });
+
+  it('refuses a retyped price in European notation, and saves it once written with a point', async () => {
+    const { books, closed } = await renderDialog();
+    const price = field('textbox', 'Price (USD)');
+    await user.clear(price);
+    await user.type(price, '24,50');
+
+    await save();
+
+    expect(editDialog().textContent).toContain(PRICE_FORMAT_MESSAGE);
+    expect(books.calls('update')).toHaveLength(0);
+    expect(closed).not.toHaveBeenCalled();
+
+    await user.clear(price);
+    await user.type(price, '24.50');
+    await save();
+
+    expect(books.calls('update').map((call) => call.args[1].price)).toEqual([24.5]);
   });
 
   it('closes without a request when nothing was changed', async () => {
@@ -118,7 +138,7 @@ describe('EditBookDialog', SLOW_SPEC_OPTIONS, () => {
     expect((await within(editDialog()).findByRole('alert')).textContent).toContain(
       NETWORK_ERROR.message,
     );
-    expect((field('spinbutton', 'Price (USD)') as HTMLInputElement).value).toBe('$24.50');
+    expect((field('textbox', 'Price (USD)') as HTMLInputElement).value).toBe('24.50');
     expect(closed).not.toHaveBeenCalled();
   });
 
@@ -128,7 +148,7 @@ describe('EditBookDialog', SLOW_SPEC_OPTIONS, () => {
     await fillStoreDetails(fixture, { price: 24.5 });
 
     await save();
-    await user.type(field('spinbutton', 'Price (USD)'), '{Enter}');
+    await user.type(field('textbox', 'Price (USD)'), '{Enter}');
     await save();
 
     expect(books.calls('update')).toHaveLength(1);
