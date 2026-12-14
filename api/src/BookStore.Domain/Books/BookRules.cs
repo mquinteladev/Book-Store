@@ -22,6 +22,11 @@ public static partial class BookRules
     public const string OpenLibraryCoversBaseUrl = "https://covers.openlibrary.org/";
 
     /// <summary>
+    /// Whole cents only: 19.99 and 20 pass, 19.999 does not.
+    /// </summary>
+    public static bool HasValidPriceDecimals(decimal price) => decimal.Round(price, PriceDecimals) == price;
+
+    /// <summary>
     /// Shape check only (no checksum): 13 digits, or 9 digits followed by a digit or uppercase 'X'.
     /// </summary>
     public static bool IsValidIsbn(string isbn) => isbn.Length switch

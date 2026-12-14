@@ -9,7 +9,7 @@ internal static class StoreFieldRules
     public static IRuleBuilderOptions<T, decimal> ValidPrice<T>(this IRuleBuilder<T, decimal> rule) => rule
         .GreaterThan(0)
         .LessThanOrEqualTo(BookRules.MaxPrice)
-        .Must(price => decimal.Round(price, BookRules.PriceDecimals) == price)
+        .Must(BookRules.HasValidPriceDecimals)
         .WithMessage($"'{{PropertyName}}' can have at most {BookRules.PriceDecimals} decimal places.");
 
     public static IRuleBuilderOptions<T, int> ValidStock<T>(this IRuleBuilder<T, int> rule) =>

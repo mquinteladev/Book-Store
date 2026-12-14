@@ -1,3 +1,4 @@
+using System.Globalization;
 using BookStore.Domain.Books;
 
 namespace BookStore.Application.Tests.Domain;
@@ -16,6 +17,20 @@ public class BookRulesTests
     public void IsValidIsbn_AcceptsOnlyIsbn10AndIsbn13Shapes(string isbn, bool expected)
     {
         BookRules.IsValidIsbn(isbn).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("19.99", true)]
+    [InlineData("20", true)]
+    [InlineData("20.00", true)]
+    [InlineData("0.01", true)]
+    [InlineData("19.990", true)]
+    [InlineData("19.999", false)]
+    [InlineData("0.001", false)]
+    [InlineData("-19.995", false)]
+    public void HasValidPriceDecimals_AllowsWholeCentsOnly(string price, bool expected)
+    {
+        BookRules.HasValidPriceDecimals(decimal.Parse(price, CultureInfo.InvariantCulture)).ShouldBe(expected);
     }
 
     [Theory]
