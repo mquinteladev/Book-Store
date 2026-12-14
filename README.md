@@ -68,7 +68,8 @@ The tests need no network: Open Library is replaced by a stub, and each test get
 - **Web client:** the stores, the repository and its error mapping, and each component driven the way a user would,
   with a fake repository.
 - **End to end:** the real API and web client in Chromium, with a fake Open Library: paging, sorting, the genre filter,
-  adding, editing and deleting, a failed search, long titles and keyboard focus. Every test fails on a console error,
+  adding, editing and deleting, a failed search, prices typed or pasted in European notation, long titles and
+  keyboard focus. Every test fails on a console error,
   and the main screens are scanned with axe for accessibility.
 - **Shared contracts:** the JSON files in `/contracts` are checked against real API responses and read by the web
   client's tests, so the two sides can't drift apart.
@@ -137,6 +138,11 @@ The hand-written SQL query (books per genre) is in
   Library call each time a book is added.
 - **The Header, Body and Footer share one signal store** instead of inputs and outputs: they share state, so the
   state has one owner, in the application layer.
+- **The price field reads exactly what is typed.** It is a text input, not a number box: a number box in US mode
+  drops a comma, so "19,99" was saved as $1,999.00 and "9.999,34" as $9.99, without an error. Prices are written in
+  US notation (19.99, 1,250.00); anything else, such as European notation, is refused with a hint instead of
+  guessed. Accepting the user's own notation would need their locale, and prices stay in US dollars. The API, too,
+  only accepts prices and other numbers as JSON numbers, not as strings.
 - **The web client mirrors the API's limits** for instant feedback, and a test compares them with a file the API
   generates, so the two can't drift apart.
 
