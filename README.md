@@ -140,23 +140,8 @@ The API is built to run on a developer's machine for this assessment. Here's wha
 - **Input and traffic limits.** Every field has a length limit, and titles and authors can't contain control characters. Each client gets 600 requests and 30 searches a minute, with a whole IPv6 /64 counted as one client. Open Library responses are read up to 1 MB.
 - **HTTPS.** The API uses plain HTTP on localhost. A deployment would terminate TLS at a reverse proxy, add `UseForwardedHeaders` and turn on HSTS. Every response already sends `nosniff` and `frame-ancestors 'none'`.
 - **Swagger UI and the OpenAPI document** are only served in Development.
-- **The client's copy of a book is trusted.** The API stores the title, author and cover sent along with an Open Library key and doesn't fetch them again (see "What I'd do next").
+- **The client's copy of a book is trusted.** The API stores the title, author and cover sent along with an Open Library key and doesn't fetch them again.
 - **The database file** (`bookstore.db`) sits next to the API, and the schema is migrated on every start. A deployment would point `ConnectionStrings__BookStore` at a folder only the service account can access, and might run migrations as a separate step.
 - **Logs** record the length of search text and descriptions, never the text itself.
 - **Dependencies.** `dotnet list package --vulnerable --include-transitive` finds nothing. That scan doesn't cover the .NET shared runtime, though, so run the API on the latest .NET 10 patch. MediatR stays on 12.5.0, the last Apache-2.0 release.
 
-## What I'd do next
-
-- Fetch the description from Open Library's work endpoint, which returns it either as plain text or as an object.
-- Page through catalog results in both the API and the add dialog. Right now only the first page is shown (10 results by default).
-- Re-fetch the chosen book by its key when saving, instead of trusting the client's copy.
-- Add optimistic concurrency to edits. Today the last save wins.
-- Add an audit table with user names once there's a login.
-- For production, allow only known CORS origins and host names.
-- Keep the genre filter, page and sort in the URL, so a view can be bookmarked and shared.
-- Move the forms to Angular's Signal Forms once they're stable.
-- Generate the web client's DTOs from the OpenAPI document.
-- Test the Open Library circuit breaker's fail-fast behavior end to end.
-- Run the end-to-end tests in Firefox and WebKit as well.
-- Run `npm run verify` and `dotnet test` in CI on every push.
-- Add a global Angular `ErrorHandler` that shows a toast for unexpected runtime errors. The end-to-end tests already fail on these, but a user would only ever see them in the console.
