@@ -1,5 +1,11 @@
 import { formatPrice, parsePrice } from './price-text';
 
+/** The parsed value only, for cases about reading the number. */
+const valueOf = (text: string) => {
+  const parsed = parsePrice(text);
+  return parsed.kind === 'number' ? parsed.value : parsed.kind;
+};
+
 describe('parsePrice', () => {
   it.each([
     ['19.99', 19.99],
@@ -17,16 +23,25 @@ describe('parsePrice', () => {
     ['-5', -5],
     ['-$5.25', -5.25],
   ])('reads %j as %d', (text, value) => {
-    expect(parsePrice(text)).toEqual({ kind: 'number', value });
+    expect(valueOf(text)).toBe(value);
   });
 
-  // Extra decimals are kept for the decimals rule to report, not cut off.
+  // Counted from the text: a number can't tell 25 from "24.999999999999999999", which it rounds to 25.
   it.each([
-    ['9.999', 9.999],
-    ['0.001', 0.001],
-    ['10.00034', 10.00034],
-  ])('keeps the extra decimals of %j', (text, value) => {
-    expect(parsePrice(text)).toEqual({ kind: 'number', value });
+    ['19.99', 2],
+    ['19.9900', 2],
+    ['20', 0],
+    ['20.00', 0],
+    ['1,250', 0],
+    ['.5', 1],
+    ['5.', 0],
+    ['9.999', 3],
+    ['0.001', 3],
+    ['24.999999999999999999', 18],
+    ['19.9900000000000001', 16],
+    ['10.00034', 5],
+  ])('counts the decimals of %j as %d, ignoring trailing zeros', (text, decimals) => {
+    expect(parsePrice(text)).toEqual(expect.objectContaining({ kind: 'number', decimals }));
   });
 
   // European notation and other text that isn't a US price: refused, never guessed.
@@ -71,7 +86,7 @@ describe('formatPrice', () => {
   it.each([19.99, 1500, 10_000.34, 0.001, 9.999])(
     'formats %d as text that reads back the same',
     (value) => {
-      expect(parsePrice(formatPrice(value))).toEqual({ kind: 'number', value });
+      expect(valueOf(formatPrice(value))).toBe(value);
     },
   );
 });

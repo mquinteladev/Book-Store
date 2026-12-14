@@ -61,7 +61,10 @@ test('refuses a price in European notation, typed or pasted, and saves one writt
   expect((await api.get<BookDto>(`/api/books/${book.id}`)).price).toBe(1250.5);
 });
 
-test('reports a third decimal instead of cutting it off', async ({ page, api }) => {
+test('reports a third decimal, or one only the text can show, instead of cutting it off', async ({
+  page,
+  api,
+}) => {
   const book = await api.addTitled(`0 Decimals ${uniqueTerm()}`, { price: 9.99 });
   await page.goto('/');
   const editDialog = await openEdit(page, book.title);
@@ -73,5 +76,17 @@ test('reports a third decimal instead of cutting it off', async ({ page, api }) 
   await editDialog.getByRole('button', { name: 'Save' }).click();
 
   await expect(editDialog.getByText('Use at most 2 decimal places.')).toBeVisible();
+  expect((await api.get<BookDto>(`/api/books/${book.id}`)).price).toBe(9.99);
+
+  // 25 as a number, which a check on the number would let through as $25.00.
+  const tooPrecise = '24.999999999999999999';
+  await price.selectText();
+  await price.pressSequentially(tooPrecise);
+  await expect(price).toHaveValue(tooPrecise);
+  await editDialog.getByRole('button', { name: 'Save' }).click();
+
+  await expect(editDialog.getByText('Use at most 2 decimal places.')).toBeVisible();
+  await expect(price).toHaveValue(tooPrecise);
+  await expect(price).toBeFocused();
   expect((await api.get<BookDto>(`/api/books/${book.id}`)).price).toBe(9.99);
 });

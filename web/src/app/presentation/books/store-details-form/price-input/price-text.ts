@@ -1,6 +1,10 @@
-/** What a price field's text means: nothing yet, a number, or text that isn't a price in US notation. */
+/**
+ * What a price field's text means: nothing yet, a number, or text that isn't a price in US notation.
+ * `decimals` is counted from the text, without trailing zeros: a number can't hold "24.999999999999999999" (it
+ * becomes 25), so only the text can say it has too many decimals.
+ */
 export type ParsedPrice =
-  { kind: 'empty' } | { kind: 'number'; value: number } | { kind: 'invalid' };
+  { kind: 'empty' } | { kind: 'number'; value: number; decimals: number } | { kind: 'invalid' };
 
 // US notation only: a point before the cents, commas only between groups of three digits. Anything else is refused,
 // never guessed: "19,99" could be 19.99 or a mistyped 1,999, so neither is assumed.
@@ -21,7 +25,12 @@ export function parsePrice(text: string): ParsedPrice {
 
   if (!PLAIN.test(rest) && !GROUPED.test(rest)) return { kind: 'invalid' };
   const value = Number(rest.replaceAll(',', ''));
-  return { kind: 'number', value: negative ? -value : value };
+  const fraction = rest.split('.')[1] ?? '';
+  return {
+    kind: 'number',
+    value: negative ? -value : value,
+    decimals: fraction.replace(/0+$/, '').length,
+  };
 }
 
 // At least 2 decimals, and never fewer than the value has: 0.001 must not be shown as a valid-looking 0.00.

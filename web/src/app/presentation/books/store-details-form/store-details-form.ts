@@ -29,7 +29,10 @@ import { AppError } from '@domain/common/app-error';
 import { formatCount } from '@presentation/books/book-count';
 import { CoverImage } from '@presentation/common/cover-image/cover-image';
 import { errorText } from '@presentation/common/error-text/error-text';
-import { PriceInput } from '@presentation/books/store-details-form/price-input/price-input';
+import {
+  PRICE_DECIMALS_MESSAGE,
+  PriceInput,
+} from '@presentation/books/store-details-form/price-input/price-input';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -55,7 +58,7 @@ const MESSAGES = {
   genre: 'Choose a genre.',
   priceRequired: 'Enter a price.',
   priceRange: `Enter a price from ${usd.format(10 ** -BOOK_RULES.priceDecimals)} to ${usd.format(BOOK_RULES.maxPrice)}.`,
-  priceDecimals: `Use at most ${BOOK_RULES.priceDecimals} decimal places.`,
+  priceDecimals: PRICE_DECIMALS_MESSAGE,
   stock: `Enter a whole number from 0 to ${formatCount(BOOK_RULES.maxStock)}.`,
   description: `Keep the description to ${formatCount(BOOK_RULES.maxDescriptionLength)} characters or fewer.`,
 } as const;

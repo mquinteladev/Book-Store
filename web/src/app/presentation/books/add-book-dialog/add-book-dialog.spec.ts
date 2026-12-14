@@ -311,7 +311,44 @@ describe('AddBookDialog', SLOW_SPEC_OPTIONS, () => {
       expect(books.calls('add')).toEqual([]);
     });
 
+    // A number can't hold these: they are 25 and 19.99 as numbers, and were saved as such without a word.
+    it.each(['24.999999999999999999', '19.9900000000000001'])(
+      'refuses the typed price %j, whose extra decimals a number would round away',
+      async (typed) => {
+        const { books, fixture } = await renderDialog();
+        await goToStoreDetails('dune', 'Dune');
+        await fillStoreDetails(fixture, { genre: 'SciFi', stock: 2 });
+        await user.type(price(), typed);
+
+        await save();
+
+        expect(fieldError(price())).toBe('Use at most 2 decimal places.');
+        expect((price() as HTMLInputElement).value).toBe(typed);
+        expect(books.calls('add')).toEqual([]);
+      },
+    );
+
+    // Reformatting refused text could show "∞" or a rounded number instead of what the user has to fix.
     it.each([
+      '19.990000000000001',
+      '9'.repeat(400),
+      '9'.repeat(30),
+      '-5',
+      '0',
+      '10000.01',
+      '19,99',
+    ])('keeps the refused price %j as typed after leaving the field', async (typed) => {
+      await renderDialog();
+      await goToStoreDetails('dune', 'Dune');
+      await user.type(price(), typed);
+      await user.tab();
+
+      expect((price() as HTMLInputElement).value).toBe(typed);
+      expect(fieldError(price())).toBeDefined();
+    });
+
+    it.each([
+      ['19.9900', 19.99, '19.99'],
       ['1,250.5', 1250.5, '1,250.50'],
       ['$19.99', 19.99, '19.99'],
       ['1500', 1500, '1,500.00'],
